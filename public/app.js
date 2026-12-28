@@ -12,7 +12,8 @@
   var DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var LONGDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var state = { data: null, person: localStorage.getItem('famdash_person') || '', error: '' };
+  // person is 'family' (the shared Family calendar), 'everyone' (all calendars) or a person's id.
+  var state = { data: null, person: localStorage.getItem('famdash_person') || 'family', error: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -61,8 +62,9 @@
     return p ? p.color : 'black';
   }
   function visibleForPerson(ev) {
-    if (!state.person) return true;
+    if (state.person === 'everyone') return true;
     var ids = calPeople(ev.calendarId);
+    if (state.person === 'family') return ids.indexOf('all') >= 0;
     return ids.indexOf('all') >= 0 || ids.indexOf(state.person) >= 0;
   }
 
@@ -76,10 +78,11 @@
     var wxBy = {};
     (d.weather.days || []).forEach(function (w) { wxBy[w.date] = w; });
 
-    var tabs = '<button class="tab' + (state.person ? '' : ' on') + '" data-person=""><span class="av c-black">★</span>Everyone</button>' +
+    var tabs = '<button class="tab' + (state.person === 'family' ? ' on' : '') + '" data-person="family"><span class="av c-black">⌂</span>Family</button>' +
       d.people.map(function (p) {
         return '<button class="tab' + (state.person === p.id ? ' on b-' + esc(p.color) : '') + '" data-person="' + esc(p.id) + '">' + avatar(p) + esc(p.name) + '</button>';
-      }).join('');
+      }).join('') +
+      '<button class="tab' + (state.person === 'everyone' ? ' on' : '') + '" data-person="everyone"><span class="av c-black">★</span>Everyone</button>';
 
     var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div>' + d.weather.now.temp + '°<small>' + esc(d.weather.place || '') + '</small></div></div>' : '';
 
@@ -120,7 +123,7 @@
     var d = state.data, today = d.today;
     var ids = d.choreDays[today] || [];
     var done = d.done[today] || {};
-    var people = state.person ? [person(state.person)] : d.people;
+    var people = person(state.person) ? [person(state.person)] : d.people;
     var html = '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
     var any = false;
     people.forEach(function (p) {
@@ -136,7 +139,7 @@
       });
     });
     html += '</div>';
-    if (state.person) {
+    if (person(state.person)) {
       var p = person(state.person);
       html += '<div class="panel"><h2>' + esc(p ? p.name : '') + '\'s week</h2>';
       d.dates.slice(1).forEach(function (date) {
@@ -216,7 +219,7 @@
   function load() {
     return api('/api/dashboard').then(function (d) {
       state.data = d;
-      if (state.person && !person(state.person)) state.person = '';
+      if (state.person !== 'family' && state.person !== 'everyone' && !person(state.person)) state.person = 'family';
       renderDashboard();
     }).catch(function (err) {
       if (!state.data) app.innerHTML = '<div class="page"><h1>famdash</h1><p>Couldn\'t load the dashboard: ' + esc(err.message) + '</p></div>';
@@ -408,7 +411,7 @@
     if (TV) {
       setInterval(function () {
         if (!state.data || !sheet.hidden) return;
-        var ids = [''].concat(state.data.people.map(function (p) { return p.id; }));
+        var ids = ['family'].concat(state.data.people.map(function (p) { return p.id; }), ['everyone']);
         state.person = ids[(ids.indexOf(state.person) + 1) % ids.length];
         renderDashboard();
       }, 45 * 1000);

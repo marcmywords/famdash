@@ -23,7 +23,11 @@ export function peopleForEvent(ev, calendars, people) {
 }
 
 export function filterForPerson(data, personId) {
-  if (!personId) return data;
+  if (personId === 'everyone' || personId === 'all') return data;
+  if (!personId || personId === 'family') {
+    const shared = data.calendars.filter((c) => c.people.includes('all')).map((c) => c.id);
+    return { ...data, events: data.events.filter((e) => shared.includes(e.calendarId)) };
+  }
   const cals = data.calendars.filter((c) => c.people.includes('all') || c.people.includes(personId)).map((c) => c.id);
   const chores = data.chores.filter((c) => c.people.includes(personId));
   return { ...data, events: data.events.filter((e) => cals.includes(e.calendarId)), chores };
@@ -125,7 +129,7 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Int
 .foot{font-size:16px;margin-top:10px;display:flex;justify-content:space-between}
 </style></head><body><div class="wrap">
 <div class="top"><div><div class="date">${LONGDAY[dt.getUTCDay()]}, ${MONTH[dt.getUTCMonth()]} ${dt.getUTCDate()}</div>
-<div class="sub">${who ? `<span class="who">${avatar(who, 34, key)}${esc(who.name)}'s week</span>` : '<span class="who">The family week</span>'}${d.weather.now ? `<span>${esc(d.weather.now.text)}</span>` : ''}</div></div>
+<div class="sub">${who ? `<span class="who">${avatar(who, 34, key)}${esc(who.name)}'s week</span>` : `<span class="who">${person === 'everyone' || person === 'all' ? 'Everyone\'s week' : 'The family calendar'}</span>`}${d.weather.now ? `<span>${esc(d.weather.now.text)}</span>` : ''}</div></div>
 ${d.weather.now ? `<div class="now">${weatherSvg(d.weather.now.icon, 76)}<div>${d.weather.now.temp}°<small>${esc(d.weather.place || '')}</small></div></div>` : ''}</div>
 <div class="grid">${days.map(dayBlock).join('')}</div>
 <div class="chores">${choreCols}</div>
@@ -147,7 +151,7 @@ export async function renderFramePng(env, url, key, ctx) {
   if (!env.BROWSER) return new Response('Picture rendering is not set up (no BROWSER binding).', { status: 501 });
   const person = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '');
   const portrait = url.searchParams.get('orient') === 'portrait';
-  const cacheKey = `framepng:${person || 'all'}:${portrait ? 'p' : 'l'}`;
+  const cacheKey = `framepng:${person || 'family'}:${portrait ? 'p' : 'l'}`;
   const maxAge = Math.min(3600, Math.max(60, Number(url.searchParams.get('maxAge')) || 600));
   const { value, metadata } = await env.FAMDASH.getWithMetadata(cacheKey, 'arrayBuffer');
   if (value && metadata && Date.now() - metadata.at < maxAge * 1000) {

@@ -6,7 +6,7 @@ automatically from `main` with Workers Builds.
 
 ## What's on it
 - **Calendars:** Google calendars read through each one's private iCal address (set in **Settings**).
-  Tap an event to see its details. Tap an avatar to see one person's calendars and chores.
+  Tap an event to see its details. The dashboard opens on the shared Family calendar; tap an avatar for one person, or Everyone for all calendars.
 - **Dinners:** read from the meal planner's Apps Script backend (read-only).
 - **Weather:** National Weather Service forecast for the LAT/LON in `wrangler.jsonc`.
 - **Chores:** weekly, every-other-week or monthly, edited at **/chores**, checked off with a tap.
@@ -17,7 +17,7 @@ automatically from `main` with Workers Builds.
 | Phone, tablet, computer | `/` (add it to the home screen) |
 | TV (rotates through each person) | `/?tv=1` |
 | Plain black and white look | `/?eink=1` |
-| E-ink frame (reTerminal E1004, 1600×1200) | `/frame.png`, `/frame.png?p=PERSON_ID`, `/frame.png?orient=portrait` |
+| E-ink frame (reTerminal E1004, 1600×1200) | `/frame.png` (Family calendar), `/frame.png?p=PERSON_ID`, `/frame.png?p=everyone`, `/frame.png?orient=portrait` |
 | Same, as a web page | `/frame` |
 
 Every address needs the family key once per device: open `/?key=FAMILY_KEY` and the device remembers it.
