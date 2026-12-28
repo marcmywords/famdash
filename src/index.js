@@ -262,7 +262,7 @@ async function api(request, env, url) {
         const list = await getAlbum(cfg.photos.album, trace);
         return json({ ok: true, count: list.length, trace });
       } catch (e) {
-        return json({ ok: false, error: String(e.message || e), trace });
+        return json({ ok: false, error: String(e.message || e), trace, peek: e.peek });
       }
     }
     try {

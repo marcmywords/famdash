@@ -56,7 +56,10 @@ async function fetchAlbumPage(url, trace) {
       continue;
     }
     if (!res.ok) throw new Error(`Google Photos answered ${res.status}. Check that the album is still shared with a link.`);
-    throw new Error(`The album link stopped at ${host} instead of the album.`);
+    const err = new Error(`The album link stopped at ${host} instead of the album.`);
+    // Page shape for troubleshooting, with long ids blanked out.
+    err.peek = text.replace(/[A-Za-z0-9_-]{16,}/g, '…').replace(/\s+/g, ' ').slice(0, 3000);
+    throw err;
   }
   throw new Error('The album link redirected too many times.');
 }
