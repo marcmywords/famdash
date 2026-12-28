@@ -77,7 +77,10 @@ async function calendarEvents(env, cfg, tz, fromDate, toDate) {
   }));
   return {
     events: results.flatMap((r) => r.events),
-    errors: results.filter((r) => r.error).map((r) => ({ calendar: r.id, error: r.error })),
+    errors: results.filter((r) => r.error).map((r) => ({
+      calendar: (cfg.calendars.find((c) => c.id === r.id) || {}).name || r.id,
+      error: /\b(403|404)\b/.test(r.error) ? 'Google refused the address. Use the calendar\'s Secret address in iCal format.' : r.error,
+    })),
   };
 }
 
