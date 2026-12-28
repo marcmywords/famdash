@@ -595,3 +595,18 @@ body.art .pm-bw{transition:none}
 
 /* screensaver: no pointer anywhere */
 body.saver,body.saver *{cursor:none!important}
+
+/* phones: the pastel runs right up behind the status bar (Safari paints that strip in the
+   page's background colour, so it matches the top of the gradient), and a simpler header:
+   no clock, no photo button, settings in the top right corner */
+@media (max-width:900px){
+  html{background:#e3eeee}
+  body:not(.eink):not(.in-photos){background-image:linear-gradient(to bottom,#e3eeee 0,rgba(227,238,238,0) 180px),radial-gradient(1100px 760px at 0% 0%,#dcf1ec 0%,rgba(220,241,236,0) 62%),radial-gradient(1000px 720px at 100% 0%,#ebe5fa 0%,rgba(235,229,250,0) 58%),radial-gradient(1200px 900px at 100% 100%,#fde7d9 0%,rgba(253,231,217,0) 60%),radial-gradient(900px 700px at 0% 100%,#fff3d6 0%,rgba(255,243,214,0) 60%)}
+}
+@media (max-width:600px){
+  .top{flex-wrap:wrap;row-gap:10px}
+  .top .title{flex:1;min-width:0}
+  .top .title .time,.top .photos-btn{display:none!important}
+  .top .now{margin-left:auto}
+  .top .gear{margin-left:0}
+}
