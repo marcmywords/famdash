@@ -747,7 +747,7 @@
       '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div></div>' : '';
     function evLine(e) {
       var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
-      return '<li><i class="pm-dot pc-' + esc(c) + '"></i><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</li>';
+      return '<li><i class="pm-dot pc-' + esc(c) + '"></i><span class="pm-ev"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</span></li>';
     }
     function dayEvents(date, onlyAhead) {
       return d.events.filter(function (e) {

@@ -201,12 +201,13 @@ body.in-photos{overflow:hidden}
 .pm-dwx svg{width:18px;height:18px;opacity:.9}
 .pm-dwx b{font-weight:800}
 .pm-dwx em{font-style:normal;opacity:.6;font-weight:600}
-.pm-day ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pm-day ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .pm-day li{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:clamp(13px,1.1vw,15.5px);font-weight:700;line-height:1.25}
 .pm-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,#fff);transform:translateY(-1px)}
 .pm-dot.pc-black{background:#fff}
-.pm-et{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-t{flex:none;font-size:.85em;font-weight:600;opacity:.65}
+.pm-ev{flex:1;min-width:0;display:flex;flex-direction:column}
+.pm-et{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-t{font-size:.82em;font-weight:600;opacity:.62;margin-top:1px}
 .pm-free{opacity:.5;font-weight:600!important}
 .pm-more{font-size:12px;font-weight:700;opacity:.6;margin-top:5px}
 .pm-meal{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:clamp(11.5px,.95vw,13px);font-weight:600;opacity:.72;min-width:0}
