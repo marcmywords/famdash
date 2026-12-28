@@ -83,7 +83,11 @@ a{color:inherit}
 .evb{position:absolute;display:flex;flex-direction:column;gap:1px;background:var(--pb);color:var(--pi);border-radius:12px;padding:6px 26px 6px 9px;overflow:hidden;font-size:13px;line-height:1.25;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
 .evb .et{font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .evb .etm{font-size:11.5px;font-weight:600;opacity:.85}
-.evb.short{flex-direction:row;gap:6px;padding-top:3px;padding-bottom:3px}
+.cal .evb{min-height:26px;z-index:1}
+.evb.short{flex-direction:row;align-items:center;gap:6px;padding-top:3px;padding-bottom:3px;white-space:nowrap}
+.evb.short .etm{flex:none}
+.evb.short .dots{top:4px}
+.evb.short .dot{width:16px;height:16px;font-size:9px}
 .evb.short .et{-webkit-line-clamp:1}
 .evb .dots{position:absolute;top:5px;right:5px;display:flex;gap:2px}
 .dot{width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;font-style:normal;border:1.5px solid #fff}
