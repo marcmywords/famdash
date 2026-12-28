@@ -3,6 +3,7 @@ import appHtml from '../public/app.html';
 import appCss from '../public/app.css';
 import appJs from '../public/app.js';
 import iconSvg from '../public/icon.svg';
+import iconPreview from '../public/icon-preview.html';
 import { todayIn, addDays, range } from './dates.js';
 import { eventsInWindow } from './ics.js';
 import { getWeather } from './weather.js';
@@ -258,6 +259,7 @@ export default {
 
     try {
       if (path.startsWith('/api/')) return await api(request, env, url);
+      if (path === '/icon-preview') return new Response(iconPreview, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       if (path === '/frame') return await renderFrame(env, url, dashboardData);
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {
