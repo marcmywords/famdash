@@ -12,6 +12,14 @@ import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
 
+// A short version tag so every screen loads new styles and scripts after a deploy.
+const VER = (() => {
+  let h = 0;
+  for (const ch of appCss + appJs) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return (h >>> 0).toString(36);
+})();
+const APP_HTML = appHtml.replace('/app.css', `/app.css?v=${VER}`).replace('/app.js', `/app.js?v=${VER}`);
+
 const memo = new Map(); // per-isolate cache: key -> { at, value }
 
 async function cached(env, key, ttlSec, fn) {
@@ -223,7 +231,7 @@ export default {
       if (path === '/frame') return await renderFrame(env, url, dashboardData);
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores') {
-        return new Response(appHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+        return new Response(APP_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
       return new Response('Not found', { status: 404 });
     } catch (err) {
