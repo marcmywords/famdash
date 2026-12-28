@@ -313,3 +313,20 @@ label.check input{width:20px;height:20px}
 
 .triprow.found .tw{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap;margin-bottom:12px}
 .triprow.found.hid input[type=text]{opacity:.5}
+
+/* chore icons */
+.chore .ci,.bjob .ci{flex:none;width:22px;height:22px;color:var(--c,#5b8def);display:grid;place-items:center}
+.chore .ct{flex:1;min-width:0}
+.chore.done .ct{text-decoration:line-through;opacity:.75}
+.chore.done span:last-child{text-decoration:none;opacity:1}
+.chore.done .ct{text-decoration:line-through;opacity:.75}
+.bjob .ci{color:#5b8def}
+.ci svg{width:100%;height:100%;display:block}
+.ci.big{width:28px;height:28px;color:var(--c,var(--mute));flex:none}
+.row.claimed{opacity:.6}
+.iconpick{display:flex;flex-wrap:wrap;gap:6px}
+.ip{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:#5d5866;font-size:12px;font-weight:800;border:2px solid transparent}
+.ip svg{width:22px;height:22px}
+.ip.on{border-color:var(--ink);background:#fff}
+.ip:first-child{width:auto;padding:0 12px}
+@media (max-width:900px){.main.person-view .side{order:-1}}

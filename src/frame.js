@@ -97,15 +97,22 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
   };
 
   const peopleShown = who ? [who] : d.people;
+  const ico = (name, color) => (data.icons && data.icons[name] ? `<svg class="ci" viewBox="0 0 256 256" width="24" height="24"><path d="${data.icons[name]}" fill="${color}"/></svg>` : '');
   const choreCols = peopleShown.map((p) => {
     const list = d.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
     return `<div class="cc"><div class="ccn" style="color:${p.color === 'yellow' ? '#000' : fillOf(p.color)}">${esc(p.name)}</div><ul>${
       list.map((c) => {
         const isDone = doneToday[keyFor(c, p.id)];
-        return `<li class="${isDone ? 'done' : ''}"><i class="box" style="border-color:${fillOf(p.color)};${isDone ? `background:${fillOf(p.color)}` : ''}">${isDone ? '✓' : ''}</i>${esc(c.title)}</li>`;
+        return `<li class="${isDone ? 'done' : ''}"><i class="box" style="border-color:${fillOf(p.color)};${isDone ? `background:${fillOf(p.color)}` : ''}">${isDone ? '✓' : ''}</i>${ico(c.iconName, p.color === 'yellow' ? '#000' : fillOf(p.color))}${esc(c.title)}</li>`;
       }).join('') || '<li class="none">No chores today</li>'
     }</ul></div>`;
-  }).join('');
+  }).join('') + (who ? (() => {
+    const sk = (data.streaks || {})[who.id] || {};
+    const jobs = (data.bonus || []).filter((c) => !c.people.length || c.people.includes(who.id));
+    return `<div class="cc"><div class="ccn">Bonus jobs${sk.shields ? ` · ${sk.shields} shield${sk.shields === 1 ? '' : 's'}` : ''}</div><ul>${
+      jobs.slice(0, 5).map((c) => `<li>${ico(c.iconName === 'sparkle' ? 'sparkle' : c.iconName, '#0050ff')}${esc(c.title)}</li>`).join('') || '<li class="none">No bonus jobs right now</li>'
+    }</ul></div>`;
+  })() : '');
 
   const viewLabel = who ? `${esc(who.name)}'s week` : person === 'everyone' || person === 'all' ? 'Everyone' : 'Family calendar';
 
@@ -159,7 +166,8 @@ ${portrait ? '.day{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16
 .dot{width:22px;height:22px;border-radius:50%;border:2px solid #000;display:inline-grid;place-items:center;font-size:12px;font-weight:900;font-style:normal}
 .none{font-size:18px;font-style:italic;font-weight:600}
 .more{font-size:17px;font-weight:900}
-.chores{display:grid;grid-template-columns:repeat(${peopleShown.length},1fr);gap:16px;border-top:3px solid #000;padding-top:14px}
+.ci{flex:none}
+.chores{display:grid;grid-template-columns:repeat(${peopleShown.length + (who ? 1 : 0)},1fr);gap:16px;border-top:3px solid #000;padding-top:14px}
 .ccn{font-family:"Fraunces",Georgia,serif;font-size:24px;font-weight:600;margin-bottom:4px}
 .cc ul{list-style:none}
 .cc li{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;margin-bottom:5px}

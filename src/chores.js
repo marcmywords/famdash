@@ -65,7 +65,7 @@ export function cleanChore(input, existingId) {
     monthDay: Math.min(31, Math.max(1, Number(input.monthDay) || 1)),
     nth: [1, 2, 3, 4, -1].includes(Number(input.nth)) ? Number(input.nth) : 1,
     nthWeekday: Math.min(6, Math.max(0, Number(input.nthWeekday) || 0)),
-    icon: String(input.icon || '').slice(0, 8),
+    icon: String(input.icon || '').replace(/[^a-z-]/g, '').slice(0, 24),
     again: Boolean(input.again),
   };
   if (!c.title) throw new Error('A chore needs a name.');

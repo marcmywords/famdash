@@ -225,15 +225,19 @@
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear" href="/settings" aria-label="Settings">⚙︎</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
-      '<div class="main">' + board + '<aside class="side">' + choresPanel() + '</aside></div>' +
+      '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + choresPanel() + '</aside></div>' +
       '</div>';
   }
 
+  function iconSvg(name, map) {
+    var d = (map || (state.data && state.data.icons) || {})[name];
+    return d ? '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="' + d + '"/></svg>' : '';
+  }
   function choreButton(c, pid, date, doneMap) {
     var key = c.id + (c.people.length > 1 ? ':' + pid : '');
     var isDone = !!doneMap[key];
     var p = person(pid);
-    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + (isDone && state.justChecked === key + '@' + date ? ' pop' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
+    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + (isDone && state.justChecked === key + '@' + date ? ' pop' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span class="ci">' + iconSvg(c.iconName) + '</span><span class="ct">' + esc(c.title) + '</span></button>';
   }
 
   function choresPanel() {
@@ -465,7 +469,7 @@
     var html = '<div class="panel bonus"><h2>Bonus jobs <a href="/chores">Edit</a></h2><div class="hint" style="margin:0 0 8px">Do one to earn a streak shield.</div>';
     d.bonus.forEach(function (c) {
       if (only && c.people.length && c.people.indexOf(only.id) < 0) return;
-      html += '<button class="bjob" data-bonus="' + esc(c.id) + '"><i class="shield">' + SHIELD + '</i><span>' + esc(c.title) + '</span><small>' + (c.again ? 'Any time' : 'Once') + '</small></button>';
+      html += '<button class="bjob" data-bonus="' + esc(c.id) + '"><span class="ci">' + (c.iconName && c.iconName !== 'sparkle' ? iconSvg(c.iconName) : SHIELD) + '</span><span>' + esc(c.title) + '</span><small>' + (c.again ? 'Any time' : 'Once') + '</small></button>';
     });
     return html + bonusDone() + '</div>';
   }
@@ -498,6 +502,8 @@
   function demoData(d) {
     var ps = d.people, t = d.today, mk = function (id, title, pi) { return { id: id, title: title, people: [ps[pi].id], freq: 'daily', start: t, points: 1 }; };
     d.chores = [mk('d1', 'Make bed', 2), mk('d2', 'Feed the dog', 2), mk('d3', 'Unload dishwasher', 3), mk('d4', 'Homework', 3), mk('d5', 'Water plants', 1), mk('d6', 'Laundry', 0)];
+    var auto = { d1: 'bed', d2: 'dog', d3: 'fork-knife', d4: 'pencil-simple', d5: 'plant', d6: 'washing-machine' };
+    d.chores.forEach(function (c) { c.iconName = d.icons[auto[c.id]] ? auto[c.id] : 'check-circle'; });
     d.dates.forEach(function (x) { d.choreDays[x] = d.chores.map(function (c) { return c.id; }); });
     d.done = {}; d.dates.forEach(function (x) { d.done[x] = {}; });
     d.done[t] = { d1: {}, d3: {}, d4: {}, d5: {} };
@@ -631,8 +637,10 @@
 
   /* ---------- chores editor ---------- */
   var editing = null;
+  var CHORE_ICONS = {};
   function choresPage() {
-    Promise.all([api('/api/settings'), api('/api/chores')]).then(function (r) {
+    Promise.all([api('/api/settings'), api('/api/chores'), api('/api/chore-icons')]).then(function (r) {
+      CHORE_ICONS = r[2] || {};
       var cfg = r[0], chores = r[1];
       state.data = state.data || { people: cfg.people };
       state.data.people = cfg.people;
@@ -659,14 +667,15 @@
       html += '<div class="who" style="margin-top:18px">' + avatar(p) + esc(p.name) + '</div>';
       if (!mine.length) html += '<div class="none">No chores yet</div>';
       mine.forEach(function (c) {
-        html += '<div class="row"><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 ? ' · shared' : '') + '</small></div>' +
+        html += '<div class="row pc-' + esc(p.color) + '"><span class="ci big">' + iconSvg(c.icon || autoIcon(c), CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 ? ' · shared' : '') + '</small></div>' +
           '<button class="btn ghost" data-edit="' + esc(c.id) + '">Edit</button></div>';
       });
     });
     html += '<div class="who" style="margin-top:22px">Bonus jobs</div>';
     if (!bonus.length) html += '<div class="none">None yet. Add a chore and pick Bonus job.</div>';
     bonus.forEach(function (c) {
-      html += '<div class="row"><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length ? ' · ' + c.people.map(function (id) { var p = people.filter(function (x) { return x.id === id; })[0]; return p ? esc(p.name) : ''; }).join(', ') : ' · anyone') + '</small></div>' +
+      var by = c.claimed ? people.filter(function (x) { return x.id === c.claimed.pid; })[0] : null;
+      html += '<div class="row' + (c.claimed ? ' claimed' : '') + '"><span class="ci big">' + iconSvg(c.icon || c.iconName || 'sparkle', CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + (c.claimed ? 'Done by ' + esc(by ? by.name : 'someone') + ' on ' + esc(new Date(c.claimed.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })) + ' · ' : '') + esc(whenText(c)) + (c.people.length ? ' · ' + c.people.map(function (id) { var p = people.filter(function (x) { return x.id === id; })[0]; return p ? esc(p.name) : ''; }).join(', ') : ' · anyone') + '</small></div>' +
         '<button class="btn ghost" data-edit="' + esc(c.id) + '">Edit</button></div>';
     });
     html += '</div>';
@@ -681,6 +690,7 @@
       };
     });
   }
+  function autoIcon(c) { return c.iconName || ''; }
   function todayStr() {
     return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   }
@@ -719,6 +729,10 @@
         html += '<input type="number" id="monthDay" min="1" max="31" value="' + esc(c.monthDay || 1) + '" style="margin-top:8px"><div class="hint">Day 31 falls on the last day of shorter months.</div>';
       }
     }
+    html += '<label>Icon</label><div class="iconpick"><button type="button" class="ip' + (!c.icon ? ' on' : '') + '" data-icon="">Auto</button>' +
+      Object.keys(CHORE_ICONS).map(function (n) {
+        return '<button type="button" class="ip' + (c.icon === n ? ' on' : '') + '" data-icon="' + n + '" title="' + n.replace(/-/g, ' ') + '">' + iconSvg(n, CHORE_ICONS) + '</button>';
+      }).join('') + '</div><div class="hint">Auto picks an icon from the chore\'s name.</div>';
     html += '<div class="actions"><button class="btn" id="save">Save</button><button class="btn ghost" id="cancel">Cancel</button>' +
       (c.id ? '<button class="btn danger" id="del">Delete</button>' : '') + '</div></form>';
     f.innerHTML = html;
@@ -728,6 +742,7 @@
     f.querySelectorAll('[data-who]').forEach(function (b) { b.onclick = function () { keep(); var id = b.getAttribute('data-who'); var i = c.people.indexOf(id); if (i >= 0) c.people.splice(i, 1); else c.people.push(id); drawForm(people, chores); }; });
     f.querySelectorAll('[data-freq]').forEach(function (b) { b.onclick = function () { keep(); c.freq = b.getAttribute('data-freq'); drawForm(people, chores); }; });
     f.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { keep(); var n = Number(b.getAttribute('data-day')); var i = c.days.indexOf(n); if (i >= 0) c.days.splice(i, 1); else c.days.push(n); drawForm(people, chores); }; });
+    f.querySelectorAll('[data-icon]').forEach(function (b) { b.onclick = function () { keep(); c.icon = b.getAttribute('data-icon'); drawForm(people, chores); }; });
     f.querySelectorAll('[data-mm]').forEach(function (b) { b.onclick = function () { keep(); c.monthMode = b.getAttribute('data-mm'); drawForm(people, chores); }; });
     document.getElementById('cancel').onclick = function () { f.innerHTML = ''; editing = null; };
     document.getElementById('save').onclick = function () {
