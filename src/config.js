@@ -1,0 +1,67 @@
+// Family settings kept in KV under "config". Calendar addresses never leave the server:
+// the browser only sees whether one is set.
+
+export const DEFAULT_CONFIG = {
+  people: [
+    // Real names live in KV (Settings page), not in this public repo.
+    { id: 'p1', name: 'Parent 1', color: 'blue', avatar: '' },
+    { id: 'p2', name: 'Parent 2', color: 'red', avatar: '' },
+    { id: 'p3', name: 'Kid 1', color: 'green', avatar: '' },
+    { id: 'p4', name: 'Kid 2', color: 'yellow', avatar: '' },
+  ],
+  calendars: [
+    { id: 'family', name: 'Family', people: ['all'], url: '' },
+    { id: 'parent1', name: 'Parent 1', people: ['p1'], url: '' },
+  ],
+};
+
+export const COLORS = ['blue', 'red', 'green', 'yellow', 'orange', 'purple', 'black'];
+
+export async function loadConfig(env) {
+  const raw = await env.FAMDASH.get('config', 'json');
+  const cfg = raw || structuredClone(DEFAULT_CONFIG);
+  cfg.people ||= structuredClone(DEFAULT_CONFIG.people);
+  cfg.calendars ||= [];
+  return cfg;
+}
+
+export function publicConfig(cfg) {
+  return {
+    people: cfg.people,
+    calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
+  };
+}
+
+const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+
+export function mergeSettings(cfg, input) {
+  const next = structuredClone(cfg);
+  if (Array.isArray(input.people)) {
+    next.people = input.people.slice(0, 8).map((p, i) => ({
+      id: slug(p.id || p.name) || `p${i}`,
+      name: String(p.name || '').trim().slice(0, 20) || `Person ${i + 1}`,
+      color: COLORS.includes(p.color) ? p.color : COLORS[i % COLORS.length],
+      avatar: typeof p.avatar === 'string' ? [...p.avatar].slice(0, 2).join('') : '',
+      photo: Boolean((cfg.people.find((o) => o.id === slug(p.id || p.name)) || {}).photo),
+    }));
+  }
+  if (Array.isArray(input.calendars)) {
+    next.calendars = input.calendars.slice(0, 12).map((c, i) => {
+      const id = slug(c.id || c.name) || `cal${i}`;
+      const old = cfg.calendars.find((x) => x.id === id);
+      let url = typeof c.url === 'string' ? c.url.trim() : '';
+      if (!url && old && !c.clearUrl) url = old.url;
+      url = url.replace(/^webcal:\/\//i, 'https://');
+      if (url && !/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/]+\/[^/]+\/basic\.ics$/.test(url)) {
+        throw new Error(`The address for ${c.name || 'a calendar'} doesn't look like a Google Calendar iCal address ending in basic.ics.`);
+      }
+      return {
+        id,
+        name: String(c.name || '').trim().slice(0, 30) || `Calendar ${i + 1}`,
+        people: Array.isArray(c.people) && c.people.length ? c.people.map(String) : ['all'],
+        url,
+      };
+    });
+  }
+  return next;
+}

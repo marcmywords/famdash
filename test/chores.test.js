@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { occursOn, describe } from '../src/chores.js';
+import { midnightIn, todayIn, startOfWeek } from '../src/dates.js';
+
+test('weekly on chosen days', () => {
+  const c = { freq: 'weekly', days: [1, 4] };
+  assert.equal(occursOn(c, '2026-12-28'), true); // Monday
+  assert.equal(occursOn(c, '2026-12-29'), false);
+  assert.equal(occursOn(c, '2026-12-31'), true); // Thursday
+});
+
+test('every other week counts from the start week', () => {
+  const c = { freq: 'biweekly', days: [6], start: '2026-12-27' };
+  assert.equal(occursOn(c, '2027-01-02'), true);
+  assert.equal(occursOn(c, '2027-01-09'), false);
+  assert.equal(occursOn(c, '2027-01-16'), true);
+  assert.equal(occursOn(c, '2026-12-26'), false); // before start
+});
+
+test('monthly by date clamps to month end', () => {
+  const c = { freq: 'monthly', monthMode: 'date', monthDay: 31 };
+  assert.equal(occursOn(c, '2027-02-28'), true);
+  assert.equal(occursOn(c, '2027-01-31'), true);
+  assert.equal(occursOn(c, '2027-01-30'), false);
+});
+
+test('monthly nth and last weekday', () => {
+  const second = { freq: 'monthly', monthMode: 'nth', nth: 2, nthWeekday: 6 };
+  assert.equal(occursOn(second, '2027-01-09'), true);
+  assert.equal(occursOn(second, '2027-01-02'), false);
+  const last = { freq: 'monthly', monthMode: 'nth', nth: -1, nthWeekday: 0 };
+  assert.equal(occursOn(last, '2027-01-31'), true);
+  assert.equal(occursOn(last, '2027-01-24'), false);
+});
+
+test('describe', () => {
+  assert.equal(describe({ freq: 'monthly', monthMode: 'date', monthDay: 2 }), 'Monthly on the 2nd');
+  assert.equal(describe({ freq: 'biweekly', days: [6] }), 'Every other Sat');
+});
+
+test('dates in Pacific time', () => {
+  assert.equal(midnightIn('America/Los_Angeles', '2026-12-28').toISOString(), '2026-12-28T08:00:00.000Z');
+  assert.equal(midnightIn('America/Los_Angeles', '2027-07-04').toISOString(), '2027-07-04T07:00:00.000Z');
+  assert.equal(todayIn('America/Los_Angeles', new Date('2026-12-29T05:00:00Z')), '2026-12-28');
+  assert.equal(startOfWeek('2026-12-31'), '2026-12-27');
+});
+
+import { planWeekStart } from '../src/meals.js';
+test('meal plan week', () => {
+  assert.equal(planWeekStart('2026-12-27'), '2026-12-27'); // Sunday
+  assert.equal(planWeekStart('2026-12-26'), '2026-12-27'); // Saturday -> next week
+  assert.equal(planWeekStart('2026-12-29'), '2026-12-27'); // Tuesday -> this week
+});

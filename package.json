@@ -1,0 +1,19 @@
+{
+  "name": "famdash",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Family dashboard: calendars, dinners, weather and chores on any screen",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "wrangler": "^4.0.0"
+  }
+}

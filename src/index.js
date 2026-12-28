@@ -1,0 +1,230 @@
+// famdash: one Cloudflare Worker that serves the dashboard and its data.
+import appHtml from '../public/app.html';
+import appCss from '../public/app.css';
+import appJs from '../public/app.js';
+import iconSvg from '../public/icon.svg';
+import { todayIn, addDays, range } from './dates.js';
+import { eventsInWindow } from './ics.js';
+import { getWeather } from './weather.js';
+import { getMeals } from './meals.js';
+import { choresFor, cleanChore, describe } from './chores.js';
+import { loadConfig, publicConfig, mergeSettings } from './config.js';
+import { renderFrame, renderFramePng } from './frame.js';
+import { weatherSvg } from './icons.js';
+
+const memo = new Map(); // per-isolate cache: key -> { at, value }
+
+async function cached(env, key, ttlSec, fn) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttlSec * 1000) return hit.value;
+  const stored = await env.FAMDASH.get(`cache:${key}`, 'json');
+  if (stored && Date.now() - stored.at < ttlSec * 1000) {
+    memo.set(key, stored);
+    return stored.value;
+  }
+  try {
+    const value = await fn();
+    const rec = { at: Date.now(), value };
+    memo.set(key, rec);
+    await env.FAMDASH.put(`cache:${key}`, JSON.stringify(rec), { expirationTtl: Math.max(ttlSec * 8, 3600) });
+    return value;
+  } catch (err) {
+    if (stored) return { ...stored.value, stale: true, error: String(err.message || err) };
+    throw err;
+  }
+}
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+});
+
+function getKey(request, url) {
+  const q = url.searchParams.get('key');
+  if (q) return q;
+  const h = request.headers.get('x-famdash-key');
+  if (h) return h;
+  const m = /(?:^|;\s*)famdash_key=([^;]+)/.exec(request.headers.get('cookie') || '');
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+function keyOk(env, key) {
+  if (!env.ACCESS_KEY) return true; // no key set: open (local development)
+  if (!key || key.length !== env.ACCESS_KEY.length) return false;
+  let diff = 0;
+  for (let i = 0; i < key.length; i++) diff |= key.charCodeAt(i) ^ env.ACCESS_KEY.charCodeAt(i);
+  return diff === 0;
+}
+
+const LOCKED = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<title>famdash</title><body style="font-family:system-ui;display:grid;place-items:center;min-height:90vh;margin:0">
+<form onsubmit="location.href='/?key='+encodeURIComponent(this.k.value);return false" style="text-align:center">
+<h1 style="font-weight:600">famdash</h1><p>Enter the family key to open the dashboard.</p>
+<input name=k type=password autocomplete=current-password style="font-size:18px;padding:10px;border:1px solid #999;border-radius:10px">
+<button style="font-size:18px;padding:10px 16px;border-radius:10px;border:0;background:#111;color:#fff">Open</button></form>`;
+
+async function calendarEvents(env, cfg, tz, fromDate, toDate) {
+  const results = await Promise.all(cfg.calendars.filter((c) => c.url).map(async (c) => {
+    try {
+      const evs = await cached(env, `cal:${c.id}:${fromDate}:${c.url.length}`, 900, async () => {
+        const res = await fetch(c.url, { cf: { cacheTtl: 300 } });
+        if (!res.ok) throw new Error(`Google Calendar answered ${res.status} for ${c.name}`);
+        return { events: eventsInWindow(await res.text(), { tz, fromDate, toDate, calendarId: c.id }) };
+      });
+      return { id: c.id, events: evs.events || [], error: evs.error };
+    } catch (err) {
+      return { id: c.id, events: [], error: String(err.message || err) };
+    }
+  }));
+  return {
+    events: results.flatMap((r) => r.events),
+    errors: results.filter((r) => r.error).map((r) => ({ calendar: r.id, error: r.error })),
+  };
+}
+
+export async function dashboardData(env, { days = 7 } = {}) {
+  const tz = env.TZ || 'America/Los_Angeles';
+  const today = todayIn(tz);
+  const dates = range(today, days);
+  const cfg = await loadConfig(env);
+  const [cal, weather, meals, chores] = await Promise.all([
+    calendarEvents(env, cfg, tz, today, addDays(today, days)),
+    cached(env, 'weather', 1800, () => getWeather(env)).catch((e) => ({ error: String(e.message || e), days: [] })),
+    cached(env, 'meals', 900, () => getMeals(env)).catch((e) => ({ error: String(e.message || e), byDate: {} })),
+    env.FAMDASH.get('chores', 'json').then((c) => c || []),
+  ]);
+  const doneEntries = await Promise.all(dates.map((d) => env.FAMDASH.get(`done:${d}`, 'json')));
+  const done = Object.fromEntries(dates.map((d, i) => [d, doneEntries[i] || {}]));
+  const wx = {
+    ...weather,
+    now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44) } : null,
+    days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
+  };
+  return {
+    tz, today, now: new Date().toISOString(), dates,
+    ...publicConfig(cfg),
+    events: cal.events, calendarErrors: cal.errors,
+    weather: wx, meals,
+    chores: chores.map((c) => ({ ...c, when: describe(c) })),
+    choreDays: choresFor(chores, dates),
+    done,
+  };
+}
+
+async function readBody(request) {
+  try { return await request.json(); } catch { throw new Error('Expected JSON.'); }
+}
+
+async function api(request, env, url) {
+  const path = url.pathname;
+  if (path === '/api/dashboard' && request.method === 'GET') {
+    return json(await dashboardData(env, { days: Math.min(14, Math.max(1, Number(url.searchParams.get('days')) || 7)) }));
+  }
+  if (path === '/api/chores' && request.method === 'GET') {
+    return json((await env.FAMDASH.get('chores', 'json')) || []);
+  }
+  if (path === '/api/chores' && request.method === 'POST') {
+    const body = await readBody(request);
+    const list = (await env.FAMDASH.get('chores', 'json')) || [];
+    const tz = env.TZ || 'America/Los_Angeles';
+    const chore = cleanChore({ start: todayIn(tz), ...body }, body.id && list.some((c) => c.id === body.id) ? body.id : undefined);
+    const i = list.findIndex((c) => c.id === chore.id);
+    if (i >= 0) list[i] = chore; else list.push(chore);
+    await env.FAMDASH.put('chores', JSON.stringify(list));
+    return json(chore);
+  }
+  const del = /^\/api\/chores\/([\w-]+)$/.exec(path);
+  if (del && request.method === 'DELETE') {
+    const list = ((await env.FAMDASH.get('chores', 'json')) || []).filter((c) => c.id !== del[1]);
+    await env.FAMDASH.put('chores', JSON.stringify(list));
+    return json({ ok: true });
+  }
+  if (path === '/api/done' && request.method === 'POST') {
+    const { date, id, done, by } = await readBody(request);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !id) return json({ error: 'date and id are needed' }, 400);
+    const key = `done:${date}`;
+    const cur = (await env.FAMDASH.get(key, 'json')) || {};
+    if (done) cur[id] = { by: String(by || ''), at: new Date().toISOString() };
+    else delete cur[id];
+    await env.FAMDASH.put(key, JSON.stringify(cur), { expirationTtl: 60 * 86400 });
+    return json(cur);
+  }
+  const av = /^\/api\/photo\/([\w-]+)$/.exec(path);
+  if (av && request.method === 'GET') {
+    const { value, metadata } = await env.FAMDASH.getWithMetadata(`photo:${av[1]}`, 'arrayBuffer');
+    if (!value) return new Response('No photo', { status: 404 });
+    return new Response(value, { headers: { 'content-type': metadata?.type || 'image/jpeg', 'cache-control': 'private, max-age=3600' } });
+  }
+  if (av && request.method === 'PUT') {
+    const type = request.headers.get('content-type') || '';
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) return json({ error: 'Send a JPEG, PNG or WebP picture.' }, 400);
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > 1_500_000) return json({ error: 'That picture is over 1.5 MB.' }, 400);
+    const cfg = await loadConfig(env);
+    const person = cfg.people.find((p) => p.id === av[1]);
+    if (!person) return json({ error: 'No such person' }, 404);
+    await env.FAMDASH.put(`photo:${av[1]}`, buf, { metadata: { type } });
+    person.photo = true;
+    await env.FAMDASH.put('config', JSON.stringify(cfg));
+    return json(publicConfig(cfg));
+  }
+  if (path === '/api/settings' && request.method === 'GET') {
+    return json(publicConfig(await loadConfig(env)));
+  }
+  if (path === '/api/settings' && request.method === 'POST') {
+    const cfg = await loadConfig(env);
+    const next = mergeSettings(cfg, await readBody(request));
+    await env.FAMDASH.put('config', JSON.stringify(next));
+    // drop cached calendars so new addresses show right away
+    memo.clear();
+    return json(publicConfig(next));
+  }
+  return json({ error: 'Not found' }, 404);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === '/app.css') return new Response(appCss, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'max-age=300' } });
+    if (path === '/app.js') return new Response(appJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=300' } });
+    if (path === '/icon.svg') return new Response(iconSvg, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
+    if (path === '/manifest.json') {
+      return json({
+        name: 'famdash', short_name: 'famdash', start_url: '/', display: 'standalone',
+        background_color: '#f6f4ef', theme_color: '#f6f4ef',
+        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+      });
+    }
+
+    const key = getKey(request, url);
+    if (!keyOk(env, key)) {
+      if (path.startsWith('/api/') || path.startsWith('/frame')) return json({ error: 'Family key needed' }, 401);
+      return new Response(LOCKED, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    }
+
+    // A ?key= link stores the key on this device, then drops it from the address bar.
+    if (url.searchParams.has('key') && (path === '/' || path === '/settings' || path === '/chores')) {
+      url.searchParams.delete('key');
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: url.pathname + (url.search || ''),
+          'set-cookie': `famdash_key=${encodeURIComponent(key)}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`,
+        },
+      });
+    }
+
+    try {
+      if (path.startsWith('/api/')) return await api(request, env, url);
+      if (path === '/frame') return await renderFrame(env, url, dashboardData);
+      if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
+      if (path === '/' || path === '/settings' || path === '/chores') {
+        return new Response(appHtml, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      return new Response('Not found', { status: 404 });
+    } catch (err) {
+      return json({ error: String(err.message || err) }, 400);
+    }
+  },
+};

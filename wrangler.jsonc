@@ -1,0 +1,23 @@
+// Cloudflare Workers config for famdash.
+{
+  "name": "famdash",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Files in public/ are bundled into the Worker as text.
+  "rules": [{ "type": "Text", "globs": ["**/public/**"], "fallthrough": true }],
+  "kv_namespaces": [
+    // Settings, chores, check-offs and short-lived caches.
+    { "binding": "FAMDASH", "id": "16faa65c815b45d59c0e2cb0ea80453a" }
+  ],
+  // Cloudflare Browser Rendering, used only for /frame.png (the e-ink picture).
+  "browser": { "binding": "BROWSER" },
+  "vars": {
+    "TZ": "America/Los_Angeles",
+    "LAT": "45.7543",
+    "LON": "-122.8776"
+  }
+  // Secrets (set with `wrangler secret put`):
+  //   ACCESS_KEY     the family key that unlocks the dashboard
+  //   MEAL_API_URL   the meal planner's Apps Script /exec address
+}
