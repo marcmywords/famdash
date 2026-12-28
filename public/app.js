@@ -145,7 +145,7 @@
           (streakOf(p.id).count ? '<span class="sbadge' + (streakOf(p.id).lit ? ' on' : '') + '">' + streakOf(p.id).count + '</span>' : '') + '</button>';
       }).join('');
 
-    var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div><b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div></div>' : '';
+    var now = d.weather.now ? '<div class="now">' + (d.weather.now.line || d.weather.now.svg || '') + '<b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div>' : '';
 
     var warn = '';
     var unconnected = d.calendars.filter(function (c) { return !c.connected; });

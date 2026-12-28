@@ -434,3 +434,17 @@ body.eink{background:#fff}
 .pm-day.today .pm-dd{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .2em;border-radius:99px;background:#fff;color:#1d1b22;font-size:clamp(16px,1.5vw,22px)}
 .pm-dwx{margin-bottom:12px}
 .pm-meal{margin-top:auto;padding-top:12px}
+
+/* header: one height for every pill and round button */
+.top{--hh:46px}
+.now,.trip{height:var(--hh);padding:0 18px 0 14px;gap:9px;border-radius:999px;display:flex;align-items:center;white-space:nowrap}
+.now svg{width:24px;height:24px;flex:none;color:var(--ink)}
+.now b{display:inline;font-size:18px;line-height:1}
+.now small{font-size:14px;font-weight:600;color:var(--mute);line-height:1;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.trip svg{width:22px;height:22px}
+.trip span{display:flex;align-items:baseline;gap:8px;line-height:1}
+.trip b{font-size:15px}
+.trip small{display:inline;font-size:13.5px}
+.gear{width:var(--hh);height:var(--hh);font-size:20px}
+.gear svg{width:20px;height:20px}
+@media (max-width:900px){.top{--hh:42px}.trip{height:auto;min-height:var(--hh);padding:8px 16px 8px 12px}.trip span{flex-wrap:wrap;gap:2px 8px}.now{padding:0 14px 0 10px}}
