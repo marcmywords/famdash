@@ -87,7 +87,7 @@ a{color:inherit}
 .evb .etm{font-size:11.5px;font-weight:600;opacity:.85}
 .cal .evb{min-height:26px;z-index:1}
 .evb.short{flex-direction:row;align-items:center;gap:6px;padding-top:3px;padding-bottom:3px;white-space:nowrap}
-.evb.short .etm{flex:none}
+.evb.short .etm{display:none}
 .evb.short .dots{top:4px}
 .evb.short .dot{width:16px;height:16px;font-size:9px}
 .evb.short .et{-webkit-line-clamp:1}
