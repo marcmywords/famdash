@@ -1306,4 +1306,68 @@
       }, 45 * 1000);
     }
   }
+  /* ---------- scrollbars ----------
+     Native scrollbars are hidden; a thin rounded pill appears over whatever is scrolling and
+     fades out about a second after it stops, like Safari. Dragging the pill scrolls too. */
+  (function () {
+    if (EINK || ART) return;
+    var pill = document.createElement('div');
+    pill.className = 'fd-pill';
+    document.body.appendChild(pill);
+    var cur = null, hideT = null, drag = null;
+    function isDoc(el) { return el === document || el === document.documentElement || el === document.body || el === document.scrollingElement; }
+    function geom(el) {
+      if (isDoc(el)) {
+        var se = document.scrollingElement || document.documentElement;
+        return { top: 0, right: window.innerWidth, h: window.innerHeight, sh: se.scrollHeight, st: se.scrollTop, el: se };
+      }
+      var r = el.getBoundingClientRect();
+      return { top: r.top, right: r.right, h: el.clientHeight, sh: el.scrollHeight, st: el.scrollTop, el: el };
+    }
+    function place(el) {
+      var g = geom(el);
+      if (g.sh <= g.h + 1) { pill.classList.remove('on'); return; }
+      var pad = 4, track = g.h - pad * 2;
+      var th = Math.max(36, track * g.h / g.sh);
+      var y = g.top + pad + (track - th) * (g.st / (g.sh - g.h));
+      pill.style.height = Math.round(th) + 'px';
+      pill.style.transform = 'translate3d(0,' + Math.round(y) + 'px,0)';
+      pill.style.right = Math.max(2, window.innerWidth - g.right + 3) + 'px';
+      cur = g.el;
+      pill.classList.add('on');
+    }
+    function show(el, ms) {
+      place(el);
+      clearTimeout(hideT);
+      hideT = setTimeout(function () { if (!drag && !pill.matches(':hover')) pill.classList.remove('on'); }, ms || 1000);
+    }
+    document.addEventListener('scroll', function (e) { if (!document.body.classList.contains('in-photos')) show(e.target); }, true);
+    // Pointing at something that scrolls shows the pill too, so you can see there's more.
+    var lastHover = null;
+    document.addEventListener('mousemove', function (e) {
+      if (drag || document.body.classList.contains('in-photos')) return;
+      var el = e.target, found = null;
+      while (el && el !== document.body && el.nodeType === 1) {
+        if (el.scrollHeight > el.clientHeight + 1) { var oy = getComputedStyle(el).overflowY; if (oy === 'auto' || oy === 'scroll') { found = el; break; } }
+        el = el.parentNode;
+      }
+      if (!found) { var se = document.scrollingElement || document.documentElement; if (se.scrollHeight > window.innerHeight + 1) found = se; }
+      if (found && found !== lastHover) show(found, 1200);
+      lastHover = found;
+    }, { passive: true });
+    pill.addEventListener('mouseleave', function () { if (!drag) show(cur, 700); });
+    pill.addEventListener('pointerdown', function (e) {
+      if (!cur) return;
+      e.preventDefault();
+      var g = geom(cur);
+      drag = { y: e.clientY, st: g.st, ratio: (g.sh - g.h) / Math.max(1, (g.h - 8) - pill.offsetHeight) };
+      pill.classList.add('drag');
+      pill.setPointerCapture(e.pointerId);
+    });
+    pill.addEventListener('pointermove', function (e) { if (drag && cur) cur.scrollTop = drag.st + (e.clientY - drag.y) * drag.ratio; });
+    function endDrag() { if (!drag) return; drag = null; pill.classList.remove('drag'); show(cur, 800); }
+    pill.addEventListener('pointerup', endDrag);
+    pill.addEventListener('pointercancel', endDrag);
+    window.addEventListener('resize', function () { if (cur && pill.classList.contains('on')) place(cur); });
+  })();
 })();

@@ -627,3 +627,10 @@ body.standalone.in-photos::before{display:none}
 .pm-back.on.show{opacity:1}
 .pm-img.fit,.pm-bimg.fit{object-fit:contain}
 body.art .pm-back{transition:none}
+/* scrollbars: no native bar anywhere; a thin rounded pill (drawn by app.js) fades in while scrolling */
+html,body,*{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+.fd-pill{position:fixed;top:0;right:3px;width:6px;border-radius:99px;background:rgba(45,42,50,.32);z-index:60;opacity:0;pointer-events:none;transition:opacity .45s ease,width .15s ease,background .15s ease;touch-action:none}
+.fd-pill.on{opacity:1;pointer-events:auto;transition:opacity .12s ease,width .15s ease,background .15s ease}
+.fd-pill:hover,.fd-pill.drag{width:9px;background:rgba(45,42,50,.5);cursor:default}
+body.in-photos .fd-pill{display:none}
