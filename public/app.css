@@ -547,7 +547,7 @@ body.eink .wk i,body.eink .wk .ck{animation:none!important}
 .pm-artdate{font-family:var(--serif);font-size:clamp(40px,4.4vw,64px);line-height:1;letter-spacing:-1px}
 .pm-artdate small{display:block;font-family:var(--sans);font-size:.3em;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.82;margin-top:.5em}
 body.art .pm-info{zoom:.68}
-body.art .pm-blur{height:25%}
+body.art .pm-blur{height:22%}
 
 /* dashboard week: number first, line weather icons with colour */
 .dname{display:flex;align-items:center;gap:8px;line-height:1}
@@ -563,3 +563,5 @@ body.art .pm-blur{height:25%}
 .wi-cloud,.wi-fog,.wi-wind{color:#8f8a97}
 .now .wi svg{width:24px;height:24px}
 body.eink .wi{color:#000}
+/* TV: only the days along the bottom */
+body.art .pm-week{padding-top:0}
