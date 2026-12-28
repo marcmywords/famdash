@@ -133,7 +133,7 @@
       d.people.map(function (p) {
         var st = choreStats(p.id);
         var pct = st.total ? Math.round(st.done / st.total * 100) : 0;
-        return '<button class="who-card pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" data-person="' + esc(p.id) + '">' + avatar(p) +
+        return '<button class="who-card pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" data-person="' + esc(p.id) + '" aria-label="' + esc(p.name) + '" title="' + esc(p.name) + '">' + avatar(p) +
           '<span class="wc"><span class="wl"><span class="wn">' + esc(p.name) + '</span><span class="wcount">' + (st.total ? st.done + '/' + st.total : '') + '</span></span>' +
           '<span class="bar"><span style="width:' + pct + '%"></span></span></span></button>';
       }).join('');
