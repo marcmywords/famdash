@@ -153,6 +153,33 @@
     return out;
   }
 
+  // How many day columns fit at a readable width beside the chores panel (desktop layout).
+  var MIN_DAY = 180;
+  function weekCols() {
+    var calW = window.innerWidth - 44 - 300 - 16 - 52;
+    return Math.max(3, Math.min(7, Math.floor(calW / MIN_DAY)));
+  }
+  // Photo mode's strip runs the full width, so it fits a few more.
+  function stripCols() {
+    if (ART) return 7;
+    var w = window.innerWidth - Math.min(128, Math.max(48, window.innerWidth * 0.08));
+    return Math.max(3, Math.min(7, Math.floor(w / 170)));
+  }
+  var CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CHEV_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var lastCols = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(lastCols && lastCols.t);
+    var t = setTimeout(function () {
+      var k = weekCols() + ':' + stripCols();
+      if (lastCols && lastCols.k === k) return;
+      lastCols = { k: k };
+      if (photo.on) drawPhotoInfo();
+      else if (!MOBILE.matches) renderDashboard();
+    }, 150);
+    lastCols = lastCols || { k: weekCols() + ':' + stripCols() };
+    lastCols.t = t;
+  });
   function renderDashboard() {
     var d = state.data;
     if (!d) return;
@@ -244,11 +271,16 @@
       var nowLine = '';
       var nowMin = localMinutes(new Date().toISOString(), tz);
       if (nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
+      // Only as many days as stay readable at this width, with arrows (or a swipe) to move along.
+      var nShow = weekCols(), off = Math.max(0, Math.min(d.dates.length - nShow, state.dayOff || 0));
+      state.dayOff = off;
+      var shown = d.dates.slice(off, off + nShow), gridCols = ' style="grid-template-columns:52px repeat(' + nShow + ',minmax(0,1fr))"';
+      var nav = nShow < d.dates.length ? '<div class="gut weeknav"><button data-wk="-1" aria-label="Earlier days"' + (off ? '' : ' disabled') + '>' + CHEV_L + '</button><button data-wk="1" aria-label="Later days"' + (off + nShow < d.dates.length ? '' : ' disabled') + '>' + CHEV_R + '</button></div>' : '<div class="gut"></div>';
       board = '<div class="cal">' +
-        '<div class="cal-head"><div class="gut"></div>' + d.dates.map(function (date) {
+        '<div class="cal-head"' + gridCols + '>' + nav + shown.map(function (date) {
           return '<div class="col-head' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + '<div class="adps">' + allDayPills(date) + '</div></div>';
         }).join('') + '</div>' +
-        '<div class="cal-body"><div class="gut">' + hours + '</div><div class="lines">' + hours + '</div>' + d.dates.map(function (date) {
+        '<div class="cal-body"' + gridCols + '><div class="gut">' + hours + '</div><div class="lines">' + hours + '</div>' + shown.map(function (date) {
           return '<div class="col' + (date === today ? ' today' : '') + '">' + (date === today ? nowLine : '') + perDay[date].timed.map(function (it) { return evBlock(it, 'grid'); }).join('') + '</div>';
         }).join('') + '</div></div>';
     }
@@ -357,7 +389,10 @@
   app.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('button') : null;
     if (!t) return;
-    if (t.hasAttribute('data-person')) {
+    if (t.hasAttribute('data-wk')) {
+      state.dayOff = (state.dayOff || 0) + Number(t.getAttribute('data-wk')) * weekCols();
+      renderDashboard();
+    } else if (t.hasAttribute('data-person')) {
       state.person = t.getAttribute('data-person');
       localStorage.setItem('famdash_person', state.person);
       renderDashboard();
@@ -398,6 +433,20 @@
     }
   });
 
+  // A sideways swipe on the week moves it along when not every day fits.
+  var swipe = null;
+  app.addEventListener('touchstart', function (e) {
+    var cal = e.target.closest && e.target.closest('.cal');
+    swipe = cal && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  app.addEventListener('touchend', function (e) {
+    if (!swipe || !state.data || MOBILE.matches) return;
+    var t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || weekCols() >= state.data.dates.length) return;
+    state.dayOff = (state.dayOff || 0) + (dx < 0 ? 1 : -1) * weekCols();
+    renderDashboard();
+  }, { passive: true });
   function load() {
     return api('/api/dashboard').then(function (d) {
       if (DEMO) demoData(d);
@@ -890,7 +939,8 @@
     }
     var wxBy = {};
     (d.weather.days || []).forEach(function (x) { wxBy[x.date] = x; });
-    var days = d.dates.slice(0, 7).map(function (date, i) {
+    var nStrip = stripCols();
+    var days = d.dates.slice(0, nStrip).map(function (date, i) {
       var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
       return '<div class="pm-day' + (i === 0 ? ' today' : '') + '">' +
         '<div class="pm-dh"><span class="pm-dd">' + parseInt(date.slice(8), 10) + '</span><span class="pm-dn">' + DAY[dowOf(date)] + '</span></div>' +
@@ -903,7 +953,7 @@
       (ART ? '' : '<div class="pm-top"><div class="pm-clock">' + (ART
         ? '<div class="pm-artdate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long' })) + '<small>' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, month: 'long', day: 'numeric' })) + '</small></div>'
         : '<div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div>') + '</div>' + wx + '</div>') +
-      '<div class="pm-week">' + days + '</div>';
+      '<div class="pm-week" style="grid-template-columns:repeat(' + nStrip + ',minmax(0,1fr))">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
     window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
