@@ -172,7 +172,7 @@
     clearTimeout(colsT);
     colsT = setTimeout(function () {
       if (photo.on) { if (stripCols() !== state.stripShown) drawPhotoInfo(); }
-      else if (!MOBILE.matches && state.data && weekCols() !== state.weekShown) renderDashboard();
+      else if (!MOBILE.matches && state.data && weekCols() !== state.colsShown) renderDashboard();
     }, 150);
   });
   function renderDashboard() {
@@ -268,7 +268,7 @@
       if (nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
       // Only as many days as stay readable at this width, with arrows (or a swipe) to move along.
       var nShow = weekCols(), off = Math.max(0, Math.min(d.dates.length - nShow, state.dayOff || 0));
-      state.dayOff = off; state.weekShown = nShow;
+      state.dayOff = off; state.colsShown = nShow;
       var shown = d.dates.slice(off, off + nShow), gridCols = ' style="grid-template-columns:52px repeat(' + nShow + ',minmax(0,1fr))"';
       var nav = nShow < d.dates.length ? '<div class="gut weeknav"><button data-wk="-1" aria-label="Earlier days"' + (off ? '' : ' disabled') + '>' + CHEV_L + '</button><button data-wk="1" aria-label="Later days"' + (off + nShow < d.dates.length ? '' : ' disabled') + '>' + CHEV_R + '</button></div>' : '<div class="gut"></div>';
       board = '<div class="cal">' +
