@@ -6,7 +6,7 @@ import iconSvg from '../public/icon.svg';
 import { todayIn, addDays, range } from './dates.js';
 import { eventsInWindow } from './ics.js';
 import { getWeather } from './weather.js';
-import { getMeals } from './meals.js';
+import { getMeals, mealsForDates } from './meals.js';
 import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { renderFrame, renderFramePng } from './frame.js';
@@ -92,7 +92,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
   const [cal, weather, meals, chores] = await Promise.all([
     calendarEvents(env, cfg, tz, today, addDays(today, days)),
     cached(env, 'weather', 1800, () => getWeather(env)).catch((e) => ({ error: String(e.message || e), days: [] })),
-    cached(env, 'meals', 900, () => getMeals(env)).catch((e) => ({ error: String(e.message || e), byDate: {} })),
+    cached(env, 'meals2', 900, () => getMeals(env)).catch((e) => ({ error: String(e.message || e), byDow: {} })),
     env.FAMDASH.get('chores', 'json').then((c) => c || []),
   ]);
   const doneEntries = await Promise.all(dates.map((d) => env.FAMDASH.get(`done:${d}`, 'json')));
@@ -106,7 +106,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     tz, today, now: new Date().toISOString(), dates,
     ...publicConfig(cfg),
     events: cal.events, calendarErrors: cal.errors,
-    weather: wx, meals,
+    weather: wx, meals: mealsForDates(meals, dates),
     chores: chores.map((c) => ({ ...c, when: describe(c) })),
     choreDays: choresFor(chores, dates),
     done,

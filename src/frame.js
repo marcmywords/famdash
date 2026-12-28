@@ -70,7 +70,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
       <header><div><div class="dn">${label}</div><div class="dd">${DAY[dow(date)]} ${Number(date.slice(8))}</div></div>
       ${w ? `<div class="wx">${weatherSvg(w.icon, portrait ? 56 : 48)}<div><b>${w.high ?? '–'}°</b><span>${w.low ?? '–'}°</span></div></div>` : ''}</header>
       <ul>${items || '<li class="none">Nothing planned</li>'}${more}</ul>
-      ${meal ? `<footer><span class="tag">Dinner</span>${esc(meal.title)}</footer>` : ''}
+      <footer${meal ? '' : ' class="nomeal"'}><span class="tag">Dinner</span>${meal ? esc(meal.title) : 'No dinner planned'}</footer>
     </section>`;
   };
 
@@ -116,6 +116,7 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Int
 .none{color:#000;font-style:italic}
 .more{font-weight:700}
 .day footer{border-top:2px solid #000;padding-top:8px;font-size:${portrait ? 24 : 20}px;font-weight:700;line-height:1.2}
+.nomeal{font-weight:400;font-style:italic}
 .tag{display:inline-block;background:#00a040;color:#fff;font-size:15px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:2px;text-transform:uppercase}
 .chores{border-top:4px solid #000;margin-top:14px;padding-top:14px;display:grid;grid-template-columns:repeat(${peopleShown.length},1fr);gap:20px}
 .pc{display:flex;gap:12px;align-items:flex-start;min-width:0}

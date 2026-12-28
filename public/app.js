@@ -106,7 +106,8 @@
           return '<li><button class="ev b-' + esc(eventColor(e)) + (e.allDay ? ' allday' : '') + '" data-ev="' + esc(e.id) + '">' +
             (e.allDay ? '' : '<span class="t">' + esc(fmtTime(e.start, d.tz)) + '</span>') + esc(e.title) + '</button></li>';
         }).join('') || '<li class="none">Nothing planned</li>') + '</ul>' +
-        (meal ? '<button class="meal" data-meal="' + date + '"><span>Dinner</span>' + esc(meal.title) + '</button>' : '') +
+        (meal ? '<button class="meal" data-meal="' + date + '"><span>Dinner</span>' + esc(meal.title) + '</button>'
+          : '<div class="meal empty"><span>Dinner</span>No dinner planned</div>') +
         '</section>';
     }).join('');
 

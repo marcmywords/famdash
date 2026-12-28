@@ -35,6 +35,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ev.allday{background:#efeae0;font-weight:600}
 .none{color:var(--mute);font-size:13px;font-style:italic}
 .meal{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;font-size:13.5px;font-weight:600;border-left:0;background:none;text-align:left;width:100%;padding-left:0;border-right:0;border-bottom:0}
+.meal.empty{color:var(--mute);font-weight:500;font-style:italic}
+.meal.empty span{font-style:normal}
 .meal span{display:block;font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.06em}
 .side{display:flex;flex-direction:column;gap:var(--gap)}
 .panel{background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}

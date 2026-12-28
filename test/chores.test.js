@@ -46,9 +46,17 @@ test('dates in Pacific time', () => {
   assert.equal(startOfWeek('2026-12-31'), '2026-12-27');
 });
 
-import { planWeekStart } from '../src/meals.js';
+import { planWeekStart, mealsByWeekday, mealsForDates } from '../src/meals.js';
 test('meal plan week', () => {
   assert.equal(planWeekStart('2026-12-27'), '2026-12-27'); // Sunday
   assert.equal(planWeekStart('2026-12-26'), '2026-12-27'); // Saturday -> next week
   assert.equal(planWeekStart('2026-12-29'), '2026-12-27'); // Tuesday -> this week
+});
+
+test('dinners land on matching weekdays', () => {
+  const m = mealsByWeekday({ data: { plan: [{ key: 'sun', title: 'Kofta' }, { key: 'thu', title: 'Huli Huli' }], recipes: [] } }, 'America/Los_Angeles');
+  const out = mealsForDates(m, ['2026-12-31', '2027-01-01', '2027-01-03']);
+  assert.equal(out.byDate['2026-12-31'].title, 'Huli Huli');
+  assert.equal(out.byDate['2027-01-01'], undefined);
+  assert.equal(out.byDate['2027-01-03'].title, 'Kofta');
 });
