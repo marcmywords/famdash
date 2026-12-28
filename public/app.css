@@ -565,3 +565,9 @@ body.art .pm-blur{height:22%}
 body.eink .wi{color:#000}
 /* TV: only the days along the bottom */
 body.art .pm-week{padding-top:0}
+/* today: a neutral charcoal, not anyone's colour */
+:root{--today:#2d2a32}
+.today-num{background:var(--today);color:#fff}
+.col.today{background:rgba(45,42,50,.025)}
+.nowline,.nowline::before{background:var(--today)}
+.nowline{height:1.5px;opacity:.7}
