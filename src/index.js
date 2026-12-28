@@ -14,6 +14,7 @@ import { getAlbum } from './photos.js';
 import { getStreaks, MAX_SHIELDS } from './streaks.js';
 import { nextTrip, detectTrips, allTrips } from './trips.js';
 import { renderFrame, renderFramePng } from './frame.js';
+import { renderTvJpg } from './tv.js';
 import { ICONS, iconFor } from './choreicons.js';
 import { weatherSvg } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -346,7 +347,7 @@ export default {
 
     const key = getKey(request, url);
     if (!keyOk(env, key)) {
-      if (path.startsWith('/api/') || path.startsWith('/frame')) return json({ error: 'Family key needed' }, 401);
+      if (path.startsWith('/api/') || path.startsWith('/frame') || path === '/tv.jpg') return json({ error: 'Family key needed' }, 401);
       return new Response(LOCKED, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
@@ -367,6 +368,7 @@ export default {
       if (path === '/icon-preview') return new Response(iconPreview, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       if (path === '/frame') return await renderFrame(env, url, dashboardData, () => albumList(env));
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
+      if (path === '/tv.jpg') return await renderTvJpg(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {
         return new Response(APP_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }

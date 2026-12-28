@@ -7,6 +7,9 @@
   var TV = params.get('tv') === '1';
   var EINK = params.get('eink') === '1';
   var DEMO = params.get('demo') === '1'; // sample chores and streaks, nothing saved
+  // art=1: a still picture for the Frame TV's Art Mode (made by /tv.jpg). No buttons, no clock, no timers.
+  var ART = params.get('art') === '1';
+  if (ART) { TV = true; document.body.classList.add('art'); }
   if (TV) document.body.classList.add('tv');
   if (EINK) document.body.classList.add('eink');
 
@@ -14,7 +17,9 @@
   var LONGDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   // person is 'family' (the shared Family calendar), 'everyone' (all calendars) or a person's id.
-  var state = { data: null, person: localStorage.getItem('famdash_person') || 'family', error: '' };
+  var state = { data: null, person: (ART ? params.get('p') : localStorage.getItem('famdash_person')) || 'family', error: '' };
+  // /tv.jpg waits for this before it takes the picture
+  function artReady() { if (ART) window.famdashReady = true; }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -531,7 +536,7 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W = window.innerWidth * dpr, H = window.innerHeight * dpr;
     var aspect = p.w && p.h ? p.w / p.h : 1.5;
-    var w = Math.min(2560, Math.round(Math.max(W, H * aspect)));
+    var w = Math.min(ART ? 3840 : 2560, Math.round(Math.max(W, H * aspect)));
     return p.u + '=w' + w;
   }
 
@@ -612,12 +617,14 @@
     var cfgPhotos = state.data && state.data.photos;
     if (DEMO && (!cfgPhotos || !cfgPhotos.album)) { photo.list = [{ u: '' }]; photo.order = photo.list; photo.i = 0; showPhotoMode(); return; }
     if (!cfgPhotos || !cfgPhotos.album) {
+      artReady();
       if (asked) openSheet('<h2>Photo mode</h2><p>Paste a shared Google Photos album link in <a href="/settings">Settings</a> first, then this button shows its photos.</p>');
       return;
     }
     var ready = photo.list ? Promise.resolve({ photos: photo.list }) : api('/api/photos');
     ready.then(function (r) {
       if (!r.photos || !r.photos.length) {
+        artReady();
         if (asked) openSheet('<h2>Photo mode</h2><p>' + esc(r.error || 'The album has no photos yet.') + '</p>');
         return;
       }
@@ -625,7 +632,7 @@
       photo.order = shuffle(r.photos.slice());
       photo.i = 0;
       showPhotoMode();
-    }).catch(function (err) { if (asked) openSheet('<h2>Photo mode</h2><p>' + esc(err.message) + '</p>'); });
+    }).catch(function (err) { artReady(); if (asked) openSheet('<h2>Photo mode</h2><p>' + esc(err.message) + '</p>'); });
   }
   function showPhotoMode() {
     sheet.hidden = true;
@@ -640,6 +647,7 @@
     el.addEventListener('click', stopPhotos);
     nextPhoto();
     drawPhotoInfo();
+    if (ART) return; // one photo, no timers
     var secs = (state.data.photos && state.data.photos.seconds) || 60;
     photo.timer = setInterval(nextPhoto, secs * 1000);
     photo.clock = setInterval(drawPhotoInfo, 30 * 1000);
@@ -659,6 +667,7 @@
         back.classList.add('show');
         imgs[photo.front].classList.remove('show');
         photo.front = 1 - photo.front;
+        artReady();
       };
       back.onerror = function () { setTimeout(nextPhoto, 1000); };
       back.src = url;
@@ -1042,7 +1051,12 @@
   if (location.pathname === '/chores') choresPage();
   else if (location.pathname === '/voice') voicePage();
   else if (location.pathname === '/settings') settingsPage();
-  else {
+  else if (ART) {
+    load().then(function () {
+      if (params.get('photos') === '1') startPhotos(true);
+      else artReady();
+    });
+  } else {
     var first = load();
     setInterval(load, 5 * 60 * 1000);
     setInterval(function () { if (state.data && sheet.hidden && !photo.on) renderDashboard(); }, 60 * 1000);

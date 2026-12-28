@@ -1,0 +1,8 @@
+config.ini
+tv-token.txt
+state.json
+state.tmp
+*.log
+*.log.*
+venv/
+__pycache__/

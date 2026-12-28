@@ -164,6 +164,9 @@ form.edit input[type=text],form.edit input[type=url],form.edit input[type=date],
 /* TV: bigger type; e-ink: flat, no motion */
 body.tv{font-size:118%}
 body.tv .evb{font-size:15px}
+/* Frame TV Art Mode picture: nothing to tap, and no clock that would go stale */
+body.art .gear,body.art .photos-btn,body.art .warn,body.art .title .time,body.art .pm-time{display:none!important}
+body.art .pm-img{transition:none}
 body.eink *{box-shadow:none!important;transition:none!important;animation:none!important}
 body.eink .cal,body.eink .panel,body.eink .aday{border:2px solid #000}
 
