@@ -252,6 +252,15 @@ async function api(request, env, url) {
     await env.FAMDASH.put('config', JSON.stringify(cfg));
     return json(publicConfig(cfg));
   }
+  if (path === '/api/photo-thumb' && request.method === 'GET') {
+    // A tiny same-site copy of an album photo, so the browser can look at it to choose a crop.
+    let src;
+    try { src = new URL(url.searchParams.get('u') || ''); } catch { return json({ error: 'Bad photo' }, 400); }
+    if (src.protocol !== 'https:' || src.hostname !== 'lh3.googleusercontent.com' || src.search || !/^\/(pw\/)?[A-Za-z0-9_-]+$/.test(src.pathname)) return json({ error: 'Bad photo' }, 400);
+    const res = await fetch(`${src.toString()}=w96-h96`, { cf: { cacheTtl: 86400 } });
+    if (!res.ok) return new Response('Not found', { status: 404 });
+    return new Response(res.body, { headers: { 'content-type': res.headers.get('content-type') || 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
+  }
   if (path === '/api/photos' && request.method === 'GET') {
     const cfg = await loadConfig(env);
     if (!(cfg.photos && cfg.photos.album)) return json({ photos: [], album: false });

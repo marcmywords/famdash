@@ -526,11 +526,87 @@
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  // Ask Google for a size that covers the whole screen once cropped.
   function sizedUrl(p) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.min(2560, Math.round(window.innerWidth * dpr)), h = Math.min(2560, Math.round(window.innerHeight * dpr));
-    return p.u + '=w' + w + '-h' + h;
+    var W = window.innerWidth * dpr, H = window.innerHeight * dpr;
+    var aspect = p.w && p.h ? p.w / p.h : 1.5;
+    var w = Math.min(2560, Math.round(Math.max(W, H * aspect)));
+    return p.u + '=w' + w;
   }
+
+  /* Smart crop: find where the interest is in a photo from a tiny copy of it, so the crop
+     keeps faces and subjects in view. Uses the browser's face detector where it has one,
+     otherwise a quick map of detail and skin tones, weighted toward the middle. */
+  var focusCache = {};
+  try { focusCache = JSON.parse(localStorage.getItem('famdash_focus') || '{}'); } catch (e) {}
+  function focusKey(p) { return p.u.slice(-24); }
+  function saveFocus(p, f) {
+    focusCache[focusKey(p)] = f;
+    var keys = Object.keys(focusCache);
+    if (keys.length > 400) delete focusCache[keys[0]];
+    try { localStorage.setItem('famdash_focus', JSON.stringify(focusCache)); } catch (e) {}
+  }
+  function findFocus(p) {
+    var known = focusCache[focusKey(p)];
+    if (known) return Promise.resolve(known);
+    return new Promise(function (resolve) {
+      var done = false, fallback = { x: 0.5, y: 0.42 };
+      function finish(f) { if (done) return; done = true; saveFocus(p, f); resolve(f); }
+      setTimeout(function () { if (!done) { done = true; resolve(fallback); } }, 2500);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return finish(fallback);
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+        var faces = (typeof window.FaceDetector === 'function') ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 8 }).detect(cv).catch(function () { return []; }) : Promise.resolve([]);
+        faces.then(function (list) {
+          if (list && list.length) {
+            var sx = 0, sy = 0, sw = 0;
+            list.forEach(function (f) { var b = f.boundingBox, a = b.width * b.height; sx += (b.x + b.width / 2) * a; sy += (b.y + b.height / 2) * a; sw += a; });
+            return finish({ x: sx / sw / w, y: sy / sw / h, faces: list.length });
+          }
+          var data = cx.getImageData(0, 0, w, h).data, tx = 0, ty = 0, tw = 0;
+          for (var y = 1; y < h - 1; y++) {
+            for (var x = 1; x < w - 1; x++) {
+              var i = (y * w + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
+              var lum = r * 0.3 + g * 0.59 + b * 0.11;
+              var lr = (y * w + x + 1) * 4, dn = ((y + 1) * w + x) * 4;
+              var edge = Math.abs(lum - (data[lr] * 0.3 + data[lr + 1] * 0.59 + data[lr + 2] * 0.11)) + Math.abs(lum - (data[dn] * 0.3 + data[dn + 1] * 0.59 + data[dn + 2] * 0.11));
+              var skin = (r > 95 && g > 40 && b > 20 && r > g && r > b && r - Math.min(g, b) > 15 && Math.abs(r - g) > 15) ? 3 : 1;
+              var sat = Math.max(r, g, b) - Math.min(r, g, b);
+              var dx = x / w - 0.5, dy = y / h - 0.45, center = 1.2 - Math.min(1, Math.sqrt(dx * dx + dy * dy) * 1.6);
+              var wt = (edge + sat * 0.15) * skin * center;
+              tx += x * wt; ty += y * wt; tw += wt;
+            }
+          }
+          if (!tw) return finish(fallback);
+          finish({ x: tx / tw / w, y: ty / tw / h });
+        });
+      };
+      img.onerror = function () { finish(fallback); };
+      img.src = '/api/photo-thumb?u=' + encodeURIComponent(p.u);
+    });
+  }
+  // Place the crop so the focus sits a little above the middle, since the strip covers the bottom.
+  function placeCrop(el, p, f) {
+    var W = window.innerWidth, H = window.innerHeight, aspect = p.w && p.h ? p.w / p.h : 1.5;
+    var iw, ih;
+    if (W / H > aspect) { iw = W; ih = W / aspect; } else { ih = H; iw = H * aspect; }
+    function pos(focus, img, box, target) {
+      var extra = img - box;
+      if (extra <= 1) return 50;
+      var off = Math.min(extra, Math.max(0, focus * img - box * target));
+      return off / extra * 100;
+    }
+    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, 0.4).toFixed(1) + '%';
+    el._focus = f; el._photo = p;
+  }
+  window.addEventListener('resize', function () {
+    if (!photo.on || !photo.el) return;
+    photo.el.querySelectorAll('.pm-img').forEach(function (im) { if (im._focus) placeCrop(im, im._photo, im._focus); });
+  });
   function startPhotos(asked) {
     if (photo.on || EINK) return;
     var cfgPhotos = state.data && state.data.photos;
@@ -556,7 +632,8 @@
     photo.on = true;
     var el = document.createElement('div');
     el.className = 'photomode';
-    el.innerHTML = '<div class="pm-bg"></div><img class="pm-img" alt=""><img class="pm-img" alt=""><div class="pm-info"></div>';
+    el.innerHTML = '<img class="pm-img" alt=""><img class="pm-img" alt="">' +
+      '<div class="pm-blur"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pm-info"></div>';
     document.body.appendChild(el);
     document.body.classList.add('in-photos');
     photo.el = el;
@@ -572,17 +649,20 @@
     var p = photo.order[photo.i % photo.order.length];
     photo.i++;
     if (photo.i % photo.order.length === 0) shuffle(photo.order);
-    var imgs = photo.el.querySelectorAll('.pm-img'), bg = photo.el.querySelector('.pm-bg');
+    var imgs = photo.el.querySelectorAll('.pm-img');
     if (!p.u) return;
     var back = imgs[1 - photo.front], url = sizedUrl(p);
-    back.onload = function () {
-      back.classList.add('show');
-      imgs[photo.front].classList.remove('show');
-      bg.style.backgroundImage = 'url("' + p.u + '=w64-h64")';
-      photo.front = 1 - photo.front;
-    };
-    back.onerror = function () { setTimeout(nextPhoto, 1000); };
-    back.src = url;
+    findFocus(p).then(function (f) {
+      if (!photo.on) return;
+      placeCrop(back, p, f);
+      back.onload = function () {
+        back.classList.add('show');
+        imgs[photo.front].classList.remove('show');
+        photo.front = 1 - photo.front;
+      };
+      back.onerror = function () { setTimeout(nextPhoto, 1000); };
+      back.src = url;
+    });
   }
   function stopPhotos() {
     if (!photo.on) return;
