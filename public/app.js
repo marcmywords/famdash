@@ -98,7 +98,7 @@
       var label = date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : LONGDAY[dowOf(date)];
       return '<section class="day' + (date === today ? ' today' : '') + '">' +
         '<div class="dh"><div><div class="dn">' + label + '</div><div class="dd">' + DAY[dowOf(date)] + ' ' + Number(date.slice(8)) + '</div></div>' +
-        (w ? '<div class="wx" title="' + esc(w.text) + '">' + (w.svg || '') + '<div><b>' + (w.high != null ? w.high + '°' : '') + '</b><br>' + (w.low != null ? w.low + '°' : '') + '</div></div>' : '') + '</div>' +
+        (w ? '<div class="wx" title="' + esc(w.text) + '">' + (w.svg || '') + '<b>' + (w.high != null ? w.high + '°' : '') + '</b> ' + (w.low != null ? w.low + '°' : '') + '</div>' : '') + '</div>' +
         '<ul class="evs">' + (evs.map(function (e) {
           return '<li><button class="ev b-' + esc(eventColor(e)) + (e.allDay ? ' allday' : '') + '" data-ev="' + esc(e.id) + '">' +
             (e.allDay ? '' : '<span class="t">' + esc(fmtTime(e.start, d.tz)) + '</span>') + esc(e.title) + '</button></li>';

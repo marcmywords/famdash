@@ -98,12 +98,12 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Int
 .grid{flex:1;display:grid;grid-template-${portrait ? 'rows' : 'columns'}:repeat(${days.length},1fr);gap:0;margin-top:16px;min-height:0}
 .day{display:flex;flex-direction:column;padding:${portrait ? '10px 0' : '0 12px'};border-${portrait ? 'bottom' : 'right'}:2px solid #000;min-${portrait ? 'height' : 'width'}:0;overflow:hidden}
 .day:last-child{border:0}
-.day header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.day header{display:flex;flex-direction:${portrait ? 'row' : 'column'};justify-content:space-between;align-items:${portrait ? 'center' : 'flex-start'};gap:4px;margin-bottom:10px}
 .dn{font-size:${portrait ? 30 : 26}px;font-weight:800}
 .dd{font-size:20px}
 .today .dn{background:#000;color:#fff;padding:2px 10px;border-radius:8px;display:inline-block}
-.wx{display:flex;align-items:center;gap:4px;font-size:22px}
-.wx b{display:block;font-size:24px}.wx span{display:block;font-size:20px}
+.wx{display:flex;align-items:center;gap:6px;font-size:22px}
+.wx b{font-size:24px}.wx span{font-size:20px;margin-left:6px}
 .day ul{list-style:none;flex:1;${portrait ? 'columns:2;column-gap:24px;' : ''}}
 .day li{display:flex;gap:8px;align-items:flex-start;font-size:${portrait ? 24 : 21}px;line-height:1.2;margin-bottom:9px;break-inside:avoid}
 .day li .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}

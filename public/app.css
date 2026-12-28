@@ -25,9 +25,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .day{background:var(--card);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;min-height:340px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .day.today{outline:3px solid var(--ink)}
-.dh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.dh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
 .dn{font-weight:750;font-size:17px}.dd{color:var(--mute);font-size:13px}
-.wx{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--mute);text-align:right;line-height:1.15}
+.wx{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
 .wx b{color:var(--ink);font-size:15px}
 .evs{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;gap:6px}
 .ev{display:block;width:100%;text-align:left;border:0;background:#f8f6f1;border-left:5px solid var(--black);border-radius:8px;padding:6px 8px;font-size:14px;line-height:1.25}
@@ -81,6 +81,7 @@ form.edit input[type=text],form.edit input[type=url],form.edit input[type=date],
   .main{grid-template-columns:1fr}
   .week{grid-template-columns:1fr}
   .day{min-height:0}
+  .dh{flex-direction:row;justify-content:space-between;align-items:center}
   .day:not(.today) .evs:empty{display:none}
 }
 /* TV and e-ink friendly mode: bigger type, no shadows, no motion */
