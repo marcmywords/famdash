@@ -43,13 +43,19 @@ async function fetchAlbumPage(url, trace) {
   for (let hop = 0; hop < 8; hop++) {
     const host = new URL(target).hostname;
     if (!ALLOWED.test(host)) throw new Error(`The album link went to ${host}, which isn't Google Photos.`);
-    const res = await fetch(target, { redirect: 'manual', headers: HEADERS });
+    // Short links answer a plain client with a redirect, but a browser with a script page.
+    const headers = host.endsWith('goo.gl') ? { 'user-agent': 'famdash/1.0', accept: '*/*' } : HEADERS;
+    const res = await fetch(target, { redirect: 'manual', headers });
     trace.push(`${res.status} ${host}`);
     const loc = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && loc) { target = new URL(loc, target).toString(); continue; }
     const text = await res.text();
     if (host === 'photos.google.com' && res.ok) return text;
     // A page that points on to the album some other way (script, meta refresh, consent form).
+    const flat = text.replace(/\\u002[fF]|\\\//g, '/').replace(/\\u003[dD]/g, '=').replace(/\\u0026/g, '&')
+      .replace(/%3A/gi, ':').replace(/%2F/gi, '/').replace(/%3F/gi, '?').replace(/%3D/gi, '=');
+    const m2 = /https:\/\/photos\.google\.com\/(?:u\/\d+\/)?share\/[A-Za-z0-9_-]+(?:\?key=[A-Za-z0-9_-]+)?/.exec(flat);
+    if (m2) { target = m2[0]; continue; }
     const m = /https?:(?:\/|\\\/|\\u002F){2}photos\.google\.com(?:\/|\\\/|\\u002F)(?:u(?:\/|\\\/|\\u002F)\d+(?:\/|\\\/|\\u002F))?share(?:\/|\\\/|\\u002F)[A-Za-z0-9_-]+(?:\?key(?:=|\\u003d)[A-Za-z0-9_-]+)?/.exec(text);
     if (m) {
       target = m[0].replace(/\\u002F|\\\//g, '/').replace(/\\u003d/g, '=');
