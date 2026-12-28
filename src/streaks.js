@@ -15,15 +15,14 @@
 // re-read and editing chores later doesn't rewrite the past. Today is added by the
 // browser the moment the last box is ticked.
 
-import { occursOn } from './chores.js';
+import { occursOn, doneEntry } from './chores.js';
 import { addDays } from './dates.js';
 
 export const MAX_SHIELDS = 3;
-const keyFor = (c, pid) => (c.people.length > 1 ? `${c.id}:${pid}` : c.id);
 
 export function dayStatus(chores, doneMap, pid, date) {
   const due = chores.filter((c) => c.freq !== 'bonus' && c.people.includes(pid) && occursOn(c, date));
-  const done = due.filter((c) => doneMap && doneMap[keyFor(c, pid)]).length;
+  const done = due.filter((c) => doneEntry(doneMap, c, pid)).length;
   return { due: due.length, done };
 }
 

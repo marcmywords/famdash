@@ -111,10 +111,19 @@
       return '<i class="dot pc-' + esc(p.color) + '">' + esc(p.avatar || p.name.charAt(0)) + '</i>';
     }).join('');
   }
+  // A chore for several people is one shared job unless it's set to "each does their own".
+  function isShared(c) { return c.people.length > 1 && !c.each; }
+  function doneKey(c, pid) { return c.people.length > 1 && c.each ? c.id + ':' + pid : c.id; }
+  function doneEntry(map, c, pid) {
+    if (!map) return null;
+    if (map[doneKey(c, pid)]) return map[doneKey(c, pid)];
+    if (isShared(c)) for (var k in map) if (k.indexOf(c.id + ':') === 0) return map[k];
+    return null;
+  }
   function choreStats(pid) {
     var d = state.data, today = d.today, ids = d.choreDays[today] || [], done = d.done[today] || {};
     var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(pid) >= 0; });
-    var n = list.filter(function (c) { return done[c.id + (c.people.length > 1 ? ':' + pid : '')]; }).length;
+    var n = list.filter(function (c) { return doneEntry(done, c, pid); }).length;
     return { total: list.length, done: n };
   }
   // Lays out overlapping timed events side by side.
@@ -253,11 +262,15 @@
     var d = (map || (state.data && state.data.icons) || {})[name];
     return d ? '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="' + d + '"/></svg>' : '';
   }
+  var SHARED_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/><circle cx="16.5" cy="9" r="2.4"/><path d="M16 14c2.4 0 4 1.7 4.5 4.3"/></svg>';
   function choreButton(c, pid, date, doneMap) {
-    var key = c.id + (c.people.length > 1 ? ':' + pid : '');
-    var isDone = !!doneMap[key];
-    var p = person(pid);
-    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + (isDone && state.justChecked === key + '@' + date ? ' pop' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span class="ci">' + iconSvg(c.iconName) + '</span><span class="ct">' + esc(c.title) + '</span></button>';
+    var key = doneKey(c, pid);
+    var entry = doneEntry(doneMap, c, pid), isDone = !!entry;
+    var p = person(pid), shared = isShared(c);
+    // On a shared job, show who checked it off when it was someone else.
+    var who = shared && isDone && entry.by && entry.by !== pid ? person(entry.by) : null;
+    var tail = who ? '<span class="cby" title="' + esc(who.name) + ' did it">' + avatar(who) + '</span>' : (shared && !isDone ? '<span class="cshared" title="Shared: one check counts for everyone">' + SHARED_ICON + '</span>' : '');
+    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + (isDone && state.justChecked === key + '@' + date ? ' pop' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span class="ci">' + iconSvg(c.iconName) + '</span><span class="ct">' + esc(c.title) + '</span>' + tail + '</button>';
   }
 
   function choresPanel() {
@@ -355,10 +368,12 @@
     } else if (t.hasAttribute('data-chore')) {
       var id = t.getAttribute('data-chore'), date = t.getAttribute('data-date');
       var doneMap = state.data.done[date] = state.data.done[date] || {};
-      var nowDone = !doneMap[id], by = t.getAttribute('data-by');
+      var by = t.getAttribute('data-by');
+      var nowDone = !doneMap[id];
+      if (nowDone && id.indexOf(':') < 0) for (var k0 in doneMap) if (k0.indexOf(id + ':') === 0) nowDone = false;
       var wasFinished = date === state.data.today && streakOf(by).finished;
       var famWas = familyStreak().finished;
-      if (nowDone) doneMap[id] = { by: by }; else delete doneMap[id];
+      if (nowDone) doneMap[id] = { by: by }; else { delete doneMap[id]; if (id.indexOf(':') < 0) for (var k1 in doneMap) if (k1.indexOf(id + ':') === 0) delete doneMap[k1]; }
       state.justChecked = nowDone ? id + '@' + date : null;
       if (nowDone && date === state.data.today && !wasFinished && streakOf(by).finished) {
         state.celebrate = { pid: person(state.person) ? by : (!famWas && familyStreak().finished ? '_family' : by) };
@@ -566,12 +581,12 @@
 
   function demoData(d) {
     var ps = d.people, t = d.today, mk = function (id, title, pi) { return { id: id, title: title, people: [ps[pi].id], freq: 'daily', start: t, points: 1 }; };
-    d.chores = [mk('d1', 'Make bed', 2), mk('d2', 'Feed the dog', 2), mk('d3', 'Unload dishwasher', 3), mk('d4', 'Homework', 3), mk('d5', 'Water plants', 1), mk('d6', 'Laundry', 0)];
-    var auto = { d1: 'bed', d2: 'dog', d3: 'fork-knife', d4: 'pencil-simple', d5: 'plant', d6: 'washing-machine' };
+    d.chores = [mk('d1', 'Make bed', 2), mk('d2', 'Feed the dog', 2), mk('d3', 'Unload dishwasher', 3), mk('d4', 'Homework', 3), mk('d5', 'Water plants', 1), mk('d6', 'Laundry', 0), { id: 'd7', title: 'Clean the kitchen', people: ps.map(function (x) { return x.id; }), freq: 'daily', start: t }];
+    var auto = { d7: 'broom', d1: 'bed', d2: 'dog', d3: 'fork-knife', d4: 'pencil-simple', d5: 'plant', d6: 'washing-machine' };
     d.chores.forEach(function (c) { c.iconName = d.icons[auto[c.id]] ? auto[c.id] : 'check-circle'; });
     d.dates.forEach(function (x) { d.choreDays[x] = d.chores.map(function (c) { return c.id; }); });
     d.done = {}; d.dates.forEach(function (x) { d.done[x] = {}; });
-    d.done[t] = { d1: {}, d3: {}, d4: {}, d5: {} };
+    d.done[t] = { d1: {}, d3: {}, d4: {}, d5: {}, d7: { by: ps[1].id } };
     d.streaks = {};
     d.streaks[ps[0].id] = { base: 3, best: 9, shields: 0, run: 3, monthBest: 8, monthDays: 20 };
     d.streaks[ps[1].id] = { base: 11, best: 11, shields: 1, run: 11, monthBest: 11, monthDays: 24 };
@@ -888,7 +903,7 @@
       html += '<div class="who" style="margin-top:18px">' + avatar(p) + esc(p.name) + '</div>';
       if (!mine.length) html += '<div class="none">No chores yet</div>';
       mine.forEach(function (c) {
-        html += '<div class="row pc-' + esc(p.color) + '"><span class="ci big">' + iconSvg(c.icon || autoIcon(c), CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 ? ' · shared' : '') + '</small></div>' +
+        html += '<div class="row pc-' + esc(p.color) + '"><span class="ci big">' + iconSvg(c.icon || autoIcon(c), CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 && c.freq !== 'bonus' ? (c.each ? ' · each their own' : ' · shared') : '') + '</small></div>' +
           '<button class="btn ghost" data-edit="' + esc(c.id) + '">Edit</button></div>';
       });
     });
@@ -924,6 +939,7 @@
       '<label>Who</label><div class="pills">' + people.map(function (p) {
         return '<button type="button" class="pill' + (c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-who="' + esc(p.id) + '">' + esc(p.name) + '</button>';
       }).join('') + '</div>' +
+      (c.people.length > 1 && c.freq !== 'bonus' ? '<div class="seg two" style="grid-template-columns:1fr 1fr;margin-top:10px"><button type="button" class="' + (!c.each ? 'on' : '') + '" data-each="0">One shared job</button><button type="button" class="' + (c.each ? 'on' : '') + '" data-each="1">Each person does their own</button></div><div class="hint">' + (c.each ? 'Everyone checks off their own, like brushing teeth.' : 'When anyone checks it off, it\'s done for everyone, like cleaning the kitchen.') + '</div>' : '') +
       '<label>Repeats</label><div class="pills">' + freqs.map(function (x) {
         return '<button type="button" class="pill' + (c.freq === x[0] ? ' on' : '') + '" data-freq="' + x[0] + '">' + x[1] + '</button>';
       }).join('') + '</div>';
@@ -964,6 +980,7 @@
     f.querySelectorAll('[data-freq]').forEach(function (b) { b.onclick = function () { keep(); c.freq = b.getAttribute('data-freq'); drawForm(people, chores); }; });
     f.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { keep(); var n = Number(b.getAttribute('data-day')); var i = c.days.indexOf(n); if (i >= 0) c.days.splice(i, 1); else c.days.push(n); drawForm(people, chores); }; });
     f.querySelectorAll('[data-icon]').forEach(function (b) { b.onclick = function () { keep(); c.icon = b.getAttribute('data-icon'); drawForm(people, chores); }; });
+    f.querySelectorAll('[data-each]').forEach(function (b) { b.onclick = function () { keep(); c.each = b.getAttribute('data-each') === '1'; drawForm(people, chores); }; });
     f.querySelectorAll('[data-mm]').forEach(function (b) { b.onclick = function () { keep(); c.monthMode = b.getAttribute('data-mm'); drawForm(people, chores); }; });
     document.getElementById('cancel').onclick = function () { f.innerHTML = ''; editing = null; };
     document.getElementById('save').onclick = function () {

@@ -198,7 +198,11 @@ async function api(request, env, url) {
     const key = `done:${date}`;
     const cur = (await env.FAMDASH.get(key, 'json')) || {};
     if (done) cur[id] = { by: String(by || ''), at: new Date().toISOString() };
-    else delete cur[id];
+    else {
+      // Unchecking a shared job clears it for everyone, including per-person checks saved before it was shared.
+      delete cur[id];
+      if (!String(id).includes(':')) for (const k of Object.keys(cur)) if (k.startsWith(id + ':')) delete cur[k];
+    }
     await env.FAMDASH.put(key, JSON.stringify(cur), { expirationTtl: 400 * 86400 });
     return json(cur);
   }

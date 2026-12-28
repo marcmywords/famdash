@@ -1,7 +1,7 @@
 // Voice: small endpoints that Siri Shortcuts call. They use a separate "voice key" that can
 // only read and add chores and add events, so a Shortcut never carries the family key.
 import { todayIn, addDays, dow } from './dates.js';
-import { occursOn, cleanChore } from './chores.js';
+import { occursOn, cleanChore, doneEntry, doneKey, isShared } from './chores.js';
 import { loadConfig } from './config.js';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -46,9 +46,6 @@ export function splitTitle(raw) {
   return m ? { title: m[1], when: m[2].replace(/^on\s+/i, '') } : { title: t, when: '' };
 }
 
-function keyFor(c, pid) {
-  return c.people.length > 1 ? `${c.id}:${pid}` : c.id;
-}
 
 export async function handleVoice(request, env, url) {
   const cfg = await loadConfig(env);
@@ -69,8 +66,8 @@ export async function handleVoice(request, env, url) {
     const when = date === today ? 'today' : 'tomorrow';
     const chores = ((await env.FAMDASH.get('chores', 'json')) || []).filter((c) => c.people.includes(person.id) && occursOn(c, date));
     const done = (await env.FAMDASH.get(`done:${date}`, 'json')) || {};
-    const left = chores.filter((c) => !done[keyFor(c, person.id)]).map((c) => c.title);
-    const finished = chores.filter((c) => done[keyFor(c, person.id)]).map((c) => c.title);
+    const left = chores.filter((c) => !doneEntry(done, c, person.id)).map((c) => c.title);
+    const finished = chores.filter((c) => doneEntry(done, c, person.id)).map((c) => c.title);
     if (!chores.length) return text(`${person.name}, you have no chores ${when}.`);
     if (!left.length) return text(chores.length === 1 ? `Nice work ${person.name}! Your chore is done ${when}.` : `Nice work ${person.name}! All ${chores.length} of your chores are done ${when}.`);
     let s = `${person.name}, you have ${left.length} ${left.length === 1 ? 'chore' : 'chores'} left ${when}: ${listWords(left)}.`;
@@ -109,10 +106,10 @@ export async function handleVoice(request, env, url) {
     if (!best) return text(`I couldn't find that in ${person.name}'s chores for today.`);
     const key = `done:${today}`;
     const done = (await env.FAMDASH.get(key, 'json')) || {};
-    done[keyFor(best, person.id)] = { by: person.id, at: new Date().toISOString(), voice: true };
+    done[doneKey(best, person.id)] = { by: person.id, at: new Date().toISOString(), voice: true };
     await env.FAMDASH.put(key, JSON.stringify(done), { expirationTtl: 400 * 86400 });
-    const left = chores.filter((c) => !done[keyFor(c, person.id)]).length;
-    return text(`Checked off "${best.title}". ${left ? `${left} left today.` : 'That was the last one today!'}`);
+    const left = chores.filter((c) => !doneEntry(done, c, person.id)).length;
+    return text(`Checked off "${best.title}"${isShared(best) ? ' for everyone' : ''}. ${left ? `${left} left today.` : 'That was the last one today!'}`);
   }
 
   if (path === '/api/voice/add-event' && request.method === 'POST') {

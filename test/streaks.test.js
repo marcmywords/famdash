@@ -70,3 +70,14 @@ test('family streak needs everyone with chores to finish, and ignores shields', 
   assert.equal(st.people.b.streak, 3);
   assert.equal(st.people.b.hist['2027-01-03'], 's');
 });
+
+test('a shared chore checked by one person counts for everyone on it', async () => {
+  const { dayStatus } = await import('../src/streaks.js');
+  const shared = [{ id: 'k', title: 'Clean the kitchen', people: ['a', 'b'], freq: 'daily' }];
+  const each = [{ id: 't', title: 'Brush teeth', people: ['a', 'b'], freq: 'daily', each: true }];
+  assert.deepEqual(dayStatus(shared, { k: { by: 'a' } }, 'b', '2026-12-28'), { due: 1, done: 1 });
+  // A per-person check saved before the chore was shared still counts for everyone.
+  assert.deepEqual(dayStatus(shared, { 'k:a': { by: 'a' } }, 'b', '2026-12-28'), { due: 1, done: 1 });
+  assert.deepEqual(dayStatus(each, { 't:a': { by: 'a' } }, 'a', '2026-12-28'), { due: 1, done: 1 });
+  assert.deepEqual(dayStatus(each, { 't:a': { by: 'a' } }, 'b', '2026-12-28'), { due: 1, done: 0 });
+});

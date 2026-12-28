@@ -5,6 +5,7 @@
 import { weatherSvg } from './icons.js';
 import { framesOf } from './config.js';
 import { addDays, dow } from './dates.js';
+import { doneEntry } from './chores.js';
 
 const INK = { black: '#000000', white: '#ffffff', red: '#e00000', yellow: '#ffd400', blue: '#0050ff', green: '#00a040', orange: '#e00000', purple: '#0050ff' };
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -58,13 +59,12 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
   const updated = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date());
   const doneToday = d.done?.[today] || {};
   const choreIds = d.choreDays?.[today] || [];
-  const keyFor = (c, pid) => (c.people.length > 1 ? `${c.id}:${pid}` : c.id);
   const fillOf = (color) => INK[color] || '#000';
   const textOn = (color) => (color === 'yellow' ? '#000' : '#fff');
 
   const peopleCards = data.people.map((p) => {
     const list = data.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
-    const n = list.filter((c) => doneToday[keyFor(c, p.id)]).length;
+    const n = list.filter((c) => doneEntry(doneToday, c, p.id)).length;
     const pct = list.length ? Math.round((n / list.length) * 100) : 0;
     const sk = (data.streaks || {})[p.id] || { base: 0 };
     const streak = sk.base + (list.length && n === list.length ? 1 : 0);
@@ -103,7 +103,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
     const list = d.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
     return `<div class="cc"><div class="ccn" style="color:${p.color === 'yellow' ? '#000' : fillOf(p.color)}">${esc(p.name)}</div><ul>${
       list.map((c) => {
-        const isDone = doneToday[keyFor(c, p.id)];
+        const isDone = doneEntry(doneToday, c, p.id);
         return `<li class="${isDone ? 'done' : ''}"><i class="box" style="border-color:${fillOf(p.color)};${isDone ? `background:${fillOf(p.color)}` : ''}">${isDone ? '✓' : ''}</i>${ico(c.iconName, p.color === 'yellow' ? '#000' : fillOf(p.color))}${esc(c.title)}</li>`;
       }).join('') || '<li class="none">No chores today</li>'
     }</ul></div>`;

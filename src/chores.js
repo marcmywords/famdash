@@ -8,6 +8,7 @@
 //   start: '2026-12-28',        // first date it can appear; biweekly counts weeks from here
 //   monthMode: 'date' | 'nth',  // monthly: a day of the month, or "the 2nd Saturday"
 //   monthDay: 15, nth: 2, nthWeekday: 6   // nth = 1..4, or -1 for "last"
+//   each: false                 // several people: true = each does their own, false = one shared job
 // }
 import { dow, daysBetween, startOfWeek, daysInMonth, parseYmd } from './dates.js';
 
@@ -67,6 +68,7 @@ export function cleanChore(input, existingId) {
     nthWeekday: Math.min(6, Math.max(0, Number(input.nthWeekday) || 0)),
     icon: String(input.icon || '').replace(/[^a-z-]/g, '').slice(0, 24),
     again: Boolean(input.again),
+    each: Boolean(input.each),
   };
   if (!c.title) throw new Error('A chore needs a name.');
   if (!c.people.length && c.freq !== 'bonus') throw new Error('Pick who the chore is for.');
@@ -88,4 +90,24 @@ export function describe(c) {
     return `${ord} ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][c.nthWeekday]} monthly`;
   }
   return `Monthly on the ${c.monthDay}${['th', 'st', 'nd', 'rd'][(c.monthDay % 100 > 10 && c.monthDay % 100 < 14) || c.monthDay % 10 > 3 ? 0 : c.monthDay % 10]}`;
+}
+
+// A chore for several people is one shared job unless it's marked "each does their own".
+// A shared job has one check (key = chore id) that counts for everyone on it; an
+// each-their-own chore has one check per person (key = "id:pid").
+export function isShared(c) {
+  return (c.people || []).length > 1 && !c.each;
+}
+export function doneKey(c, pid) {
+  return (c.people || []).length > 1 && c.each ? `${c.id}:${pid}` : c.id;
+}
+// The check that marks this chore done for this person, or null. Shared jobs checked
+// before they were shared were saved per person, so any of those counts too.
+export function doneEntry(doneMap, c, pid) {
+  if (!doneMap) return null;
+  if (doneMap[doneKey(c, pid)]) return doneMap[doneKey(c, pid)];
+  if (isShared(c)) {
+    for (const k of Object.keys(doneMap)) if (k.startsWith(c.id + ':')) return doneMap[k];
+  }
+  return null;
 }
