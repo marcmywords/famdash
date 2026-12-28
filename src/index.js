@@ -113,7 +113,7 @@ async function albumList(env) {
 // Trips found in the calendars over the next 6 months, kept for 6 hours.
 async function foundTrips(env, cfg, tz, today) {
   const sig = cfg.calendars.map((c) => `${c.id}:${(c.url || '').length}`).join(',');
-  return cached(env, `trips:${today}:${sig}`, 6 * 3600, async () => {
+  return cached(env, `trips2:${today}:${sig}`, 6 * 3600, async () => {
     const cal = await calendarEvents(env, cfg, tz, today, addDays(today, 180));
     return { list: detectTrips(cal.events) };
   }).then((r) => r.list || []);

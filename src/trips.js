@@ -7,7 +7,7 @@
 import { addDays, daysBetween } from './dates.js';
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
-export const TRAVEL = /\b(stay at|hotel|inn|resort|lodge|airbnb|vrbo|motel|suites|check-?in|flight|flights|fly|airlines?|trip|vacation|vacay|getaway|cruise|camping|campground|road ?trip|spring break|disney|cabin)\b/i;
+export const TRAVEL = /\b(stay at|hotel|inn|resort|lodge|airbnb|vrbo|motel|suites|check-?in|flight|flights|fly|airlines?|trip|vacation|vacay|getaway|cruise|camping|campground|campsite|state park|national park|national forest|rv park|koa|hipcamp|glamping|outdoorsy|(?:car|van|rv|camper) rental|rental (?:car|van)|road ?trip|spring break|disney|cabin)\b/i;
 const NAMEY = /\b(trip|vacation|vacay|spring break|getaway|cruise|camping|road ?trip|disney)\b/i;
 
 export function cleanTrips(input) {

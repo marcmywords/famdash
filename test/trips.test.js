@@ -31,3 +31,22 @@ test('only the next visible trip counts down, with a week heads-up', () => {
   assert.equal(nextTrip(list, '2027-02-11', 7).name, 'Spring break');
   assert.equal(nextTrip(list, '2027-03-22', 7).phase, 'during');
 });
+
+test('a camping road trip with state parks and a van rental is one trip', () => {
+  const ev = (title, s, e) => ({ title, startDate: s, endDate: e, allDay: true });
+  const trips = detectTrips([
+    ev('Outdoorsy Van Rental: Toto', '2027-03-20', '2027-03-28'),
+    ev('Juniper Campground', '2027-03-20', '2027-03-21'),
+    ev('Cochiti Campground', '2027-03-21', '2027-03-22'),
+    ev('Homolovi State Park', '2027-03-22', '2027-03-23'),
+    ev('Mather Campground', '2027-03-23', '2027-03-25'),
+    ev('Stay at Hyatt Regency Tamaya', '2027-03-25', '2027-03-26'),
+    ev('Oliver Lee Memorial State Park', '2027-03-26', '2027-03-27'),
+    ev('Brantley Lake State Park', '2027-03-27', '2027-03-28'),
+    ev('Soccer at Heritage Park', '2027-03-30', '2027-03-30'),
+  ]);
+  assert.equal(trips.length, 1);
+  assert.equal(trips[0].start, '2027-03-20');
+  assert.equal(trips[0].end, '2027-03-28');
+  assert.equal(trips[0].bookings, 8);
+});
