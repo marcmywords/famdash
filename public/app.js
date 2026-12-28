@@ -220,6 +220,7 @@
     app.className = '';
     app.innerHTML = '<div class="wrap">' +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1><span class="time">' + esc(nowTime) + '</span></div>' + now +
+      '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear" href="/settings" aria-label="Settings">⚙︎</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
       '<div class="main">' + board + '<aside class="side">' + choresPanel() + '</aside></div>' +
@@ -311,6 +312,8 @@
       state.person = t.getAttribute('data-person');
       localStorage.setItem('famdash_person', state.person);
       renderDashboard();
+    } else if (t.hasAttribute('data-photos')) {
+      startPhotos(true);
     } else if (t.hasAttribute('data-ev')) {
       showEvent(t.getAttribute('data-ev'));
     } else if (t.hasAttribute('data-meal')) {
@@ -335,6 +338,115 @@
     }).catch(function (err) {
       if (!state.data) app.innerHTML = '<div class="page"><h1>famdash</h1><p>Couldn\'t load the dashboard: ' + esc(err.message) + '</p></div>';
     });
+  }
+
+  /* ---------- photo mode ---------- */
+  var PHOTO_ICON = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="9.6" r="1.8" fill="currentColor"/><path d="M4 17.5l4.8-4.6 3.4 3.2 3.3-3.6 4.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var IDLE_MINUTES = 10;
+  var photo = { on: false, list: null, order: [], i: 0, timer: null, clock: null, el: null, front: 0, lastInput: Date.now() };
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function sizedUrl(p) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.min(2560, Math.round(window.innerWidth * dpr)), h = Math.min(2560, Math.round(window.innerHeight * dpr));
+    return p.u + '=w' + w + '-h' + h;
+  }
+  function startPhotos(asked) {
+    if (photo.on || EINK) return;
+    var cfgPhotos = state.data && state.data.photos;
+    if (!cfgPhotos || !cfgPhotos.album) {
+      if (asked) openSheet('<h2>Photo mode</h2><p>Paste a shared Google Photos album link in <a href="/settings">Settings</a> first, then this button shows its photos.</p>');
+      return;
+    }
+    var ready = photo.list ? Promise.resolve({ photos: photo.list }) : api('/api/photos');
+    ready.then(function (r) {
+      if (!r.photos || !r.photos.length) {
+        if (asked) openSheet('<h2>Photo mode</h2><p>' + esc(r.error || 'The album has no photos yet.') + '</p>');
+        return;
+      }
+      photo.list = r.photos;
+      photo.order = shuffle(r.photos.slice());
+      photo.i = 0;
+      showPhotoMode();
+    }).catch(function (err) { if (asked) openSheet('<h2>Photo mode</h2><p>' + esc(err.message) + '</p>'); });
+  }
+  function showPhotoMode() {
+    sheet.hidden = true;
+    photo.on = true;
+    var el = document.createElement('div');
+    el.className = 'photomode';
+    el.innerHTML = '<div class="pm-bg"></div><img class="pm-img" alt=""><img class="pm-img" alt=""><div class="pm-info"></div>';
+    document.body.appendChild(el);
+    document.body.classList.add('in-photos');
+    photo.el = el;
+    el.addEventListener('click', stopPhotos);
+    nextPhoto();
+    drawPhotoInfo();
+    var secs = (state.data.photos && state.data.photos.seconds) || 60;
+    photo.timer = setInterval(nextPhoto, secs * 1000);
+    photo.clock = setInterval(drawPhotoInfo, 30 * 1000);
+  }
+  function nextPhoto() {
+    if (!photo.on) return;
+    var p = photo.order[photo.i % photo.order.length];
+    photo.i++;
+    if (photo.i % photo.order.length === 0) shuffle(photo.order);
+    var imgs = photo.el.querySelectorAll('.pm-img'), bg = photo.el.querySelector('.pm-bg');
+    var back = imgs[1 - photo.front], url = sizedUrl(p);
+    back.onload = function () {
+      back.classList.add('show');
+      imgs[photo.front].classList.remove('show');
+      bg.style.backgroundImage = 'url("' + p.u + '=w64-h64")';
+      photo.front = 1 - photo.front;
+    };
+    back.onerror = function () { setTimeout(nextPhoto, 1000); };
+    back.src = url;
+  }
+  function stopPhotos() {
+    if (!photo.on) return;
+    photo.on = false;
+    clearInterval(photo.timer); clearInterval(photo.clock);
+    if (photo.el) photo.el.parentNode.removeChild(photo.el);
+    photo.el = null;
+    document.body.classList.remove('in-photos');
+    photo.lastInput = Date.now();
+    renderDashboard();
+  }
+  function drawPhotoInfo() {
+    var d = state.data;
+    if (!photo.on || !d) return;
+    var tz = d.tz, today = d.today, tomorrow = addDays(today, 1), nowMs = Date.now();
+    var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    var dateLine = new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' });
+    var w = (d.weather.days || [])[0], n = d.weather.now;
+    var wx = n ? '<div class="pm-wx">' + (n.svg || '') + '<span><b>' + n.temp + '°</b> ' + esc(n.text) + (w && w.high != null ? ' · high ' + w.high + '°' : '') + '</span></div>' : '';
+    function evLine(e) {
+      var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
+      return '<li><span class="pm-dot pc-' + esc(c) + '"></span><span class="pm-t">' + (e.allDay ? 'All day' : esc(fmtTime(e.start, tz))) + '</span>' + esc(e.title) + '</li>';
+    }
+    function dayEvents(date, onlyAhead) {
+      return d.events.filter(function (e) {
+        if (!(e.startDate <= date && e.endDate >= date) || !visibleForPerson(e)) return false;
+        return !onlyAhead || e.allDay || new Date(e.end).getTime() > nowMs;
+      }).sort(function (a, b) { return (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || (a.start < b.start ? -1 : 1); });
+    }
+    var tEv = dayEvents(today, true), mEv = dayEvents(tomorrow, false);
+    var meal = d.meals.byDate ? d.meals.byDate[today] : null;
+    photo.el.querySelector('.pm-info').innerHTML =
+      '<div class="pm-col pm-now"><div class="pm-time">' + esc(nowTime) + '</div><div class="pm-date">' + esc(dateLine) + '</div>' + wx + '</div>' +
+      '<div class="pm-col"><h3>Today</h3><ul>' + (tEv.slice(0, 4).map(evLine).join('') || '<li class="pm-none">Nothing else today</li>') + '</ul>' +
+      (tEv.length > 4 ? '<div class="pm-more">and ' + (tEv.length - 4) + ' more</div>' : '') + '</div>' +
+      '<div class="pm-col"><h3>Tomorrow</h3><ul>' + (mEv.slice(0, 3).map(evLine).join('') || '<li class="pm-none">Nothing planned</li>') + '</ul>' +
+      (meal ? '<h3 class="pm-dinner-h">Dinner tonight</h3><div class="pm-dinner">' + esc(meal.title) + '</div>' : '') + '</div>';
+  }
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
+    window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
+  });
+  function checkIdle() {
+    if (photo.on || !state.data || !sheet.hidden || location.pathname !== '/') return;
+    if (Date.now() - photo.lastInput > IDLE_MINUTES * 60 * 1000) startPhotos(false);
   }
 
   /* ---------- chores editor ---------- */
@@ -463,6 +575,12 @@
         '<button type="button" class="pill' + (c.people.indexOf('all') >= 0 ? ' on' : '') + '" data-cp="' + i + ':all">Everyone</button>' +
         cfg.people.map(function (p) { return '<button type="button" class="pill' + (c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
     });
+    var ph = cfg.photos || { album: '', seconds: 60 };
+    html += '<h2 style="margin:20px 0 0">Photo mode</h2><div class="hint">In Google Photos, open the album, tap Share, then <b>Create link</b> (or Copy link) and paste it here. famdash switches to the photos after ' + IDLE_MINUTES + ' minutes with no taps, or when you press the photo button at the top. A tap goes back to the calendar.</div>' +
+      '<label>Shared album link</label><input type="url" id="album" placeholder="https://photos.app.goo.gl/…" value="' + esc(ph.album) + '">' +
+      '<label>Show each photo for</label><select id="photoSecs">' + [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (ph.seconds === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select>';
     html += '<div class="actions"><button class="btn" id="save">Save settings</button></div></form>' +
       '<div class="panel" style="margin-bottom:14px"><h2>Siri and voice <a href="/voice">Set up</a></h2><div class="hint">Ask Siri for today\'s chores, add chores and check them off, and add events, from an iPad, iPhone or HomePod.</div></div>' +
       '<div class="panel"><h2>Other screens</h2><div class="hint">Add <b>?tv=1</b> to the address for a TV (it rotates through each person), or <b>?eink=1</b> for a plain black and white look. The e-ink frame uses <b>/frame.png</b>, and <b>/frame.png?p=</b> plus a person\'s id shows one person (' + cfg.people.map(function (p) { return esc(p.id); }).join(', ') + ').</div></div></div>';
@@ -497,6 +615,8 @@
   }
   function readInputs(cfg) {
     var fn = document.getElementById('familyName'); if (fn) cfg.familyName = fn.value;
+    var al = document.getElementById('album'), ps = document.getElementById('photoSecs');
+    if (al && ps) cfg.photos = { album: al.value.trim(), seconds: Number(ps.value) };
     app.querySelectorAll('[data-pname]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pname'))].name = i.value; });
     app.querySelectorAll('[data-pcolor]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pcolor'))].color = i.value; });
     app.querySelectorAll('[data-curl]').forEach(function (i) { if (i.value.trim()) cfg.calendars[Number(i.getAttribute('data-curl'))].url = i.value.trim(); });
@@ -548,9 +668,11 @@
   else if (location.pathname === '/voice') voicePage();
   else if (location.pathname === '/settings') settingsPage();
   else {
-    load();
+    var first = load();
     setInterval(load, 5 * 60 * 1000);
-    setInterval(function () { if (state.data && sheet.hidden) renderDashboard(); }, 60 * 1000);
+    setInterval(function () { if (state.data && sheet.hidden && !photo.on) renderDashboard(); }, 60 * 1000);
+    setInterval(checkIdle, 30 * 1000);
+    if (params.get('photos') === '1') first.then(function () { startPhotos(true); });
     if (TV) {
       setInterval(function () {
         if (!state.data || !sheet.hidden) return;

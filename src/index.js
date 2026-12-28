@@ -10,6 +10,7 @@ import { getWeather } from './weather.js';
 import { getMeals, mealsForDates } from './meals.js';
 import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
+import { getAlbum } from './photos.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -182,6 +183,19 @@ async function api(request, env, url) {
     person.photo = true;
     await env.FAMDASH.put('config', JSON.stringify(cfg));
     return json(publicConfig(cfg));
+  }
+  if (path === '/api/photos' && request.method === 'GET') {
+    const cfg = await loadConfig(env);
+    const album = cfg.photos && cfg.photos.album;
+    if (!album) return json({ photos: [], album: false });
+    let h = 0;
+    for (const ch of album) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    try {
+      const got = await cached(env, `photos:${(h >>> 0).toString(36)}`, 3600, () => getAlbum(album).then((list) => ({ list })));
+      return json({ photos: got.list || [], album: true, error: got.error });
+    } catch (e) {
+      return json({ photos: [], album: true, error: String(e.message || e) });
+    }
   }
   if (path === '/api/settings' && request.method === 'GET') {
     return json(publicConfig(await loadConfig(env)));

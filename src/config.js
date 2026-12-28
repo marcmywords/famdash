@@ -15,6 +15,10 @@ export const DEFAULT_CONFIG = {
   ],
 };
 
+import { cleanAlbumUrl } from './photos.js';
+
+export const PHOTO_SECONDS = [15, 30, 60, 120, 300];
+
 export const COLORS = ['blue', 'red', 'green', 'yellow', 'orange', 'purple', 'black'];
 
 export async function loadConfig(env) {
@@ -30,6 +34,7 @@ export function publicConfig(cfg) {
     familyName: cfg.familyName || 'Our Family',
     people: cfg.people,
     calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
+    photos: { album: (cfg.photos && cfg.photos.album) || '', seconds: (cfg.photos && cfg.photos.seconds) || 60 },
   };
 }
 
@@ -64,6 +69,13 @@ export function mergeSettings(cfg, input) {
         url,
       };
     });
+  }
+  if (input.photos && typeof input.photos === 'object') {
+    const secs = Number(input.photos.seconds);
+    next.photos = {
+      album: cleanAlbumUrl(input.photos.album),
+      seconds: PHOTO_SECONDS.includes(secs) ? secs : 60,
+    };
   }
   return next;
 }
