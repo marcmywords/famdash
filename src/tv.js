@@ -7,7 +7,7 @@
 // Made with Cloudflare Browser Rendering, like /frame.png. The family key reaches the page as a cookie,
 // so it never shows up in an address.
 
-const W = 1920, H = 1080, SCALE = 2; // CSS size of the page; the picture is SCALE times bigger (4K)
+const W = 1536, H = 864, SCALE = 2.5; // CSS size of the page, drawn 2.5x (3840x2160), so text reads from the couch
 
 export async function renderTvJpg(env, url, key, ctx) {
   if (!env.BROWSER) return new Response('Picture rendering is not set up (no BROWSER binding).', { status: 501 });
@@ -21,7 +21,14 @@ export async function renderTvJpg(env, url, key, ctx) {
   }
 
   const { default: puppeteer } = await import('@cloudflare/puppeteer');
-  const browser = await puppeteer.launch(env.BROWSER);
+  let browser;
+  try {
+    browser = await puppeteer.launch(env.BROWSER);
+  } catch (err) {
+    // Browser Rendering is busy or over its limit: hand back the last picture rather than nothing
+    if (value) return new Response(value, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-famdash-cached': 'stale' } });
+    return new Response(`Couldn't make the picture right now: ${err.message || err}`, { status: 503 });
+  }
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
