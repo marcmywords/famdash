@@ -393,10 +393,10 @@
       '<g class="fi"><path class="fi1" d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z"/></g></g></svg>';
   }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  // This week, Monday to Sunday: a filled check for a full day, a shield for a saved day,
+  // The last seven days, ending today: a filled check for a full day, a shield for a saved day,
   // a hollow ring for a missed day, a faint dot for no chores, a light outline ahead.
   function weekRow(id, hist, todayCode) {
-    var d = state.data, today = d.today, dow = dowOf(today), mon = addDaysYmd(today, -((dow + 6) % 7));
+    var d = state.data, today = d.today, mon = addDaysYmd(today, -6);
     var intro = !(state.weekShown || {})[id];
     state.weekShown = state.weekShown || {};
     state.weekShown[id] = true;
