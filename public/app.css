@@ -529,3 +529,5 @@ body.eink .wk i,body.eink .wk .ck{animation:none!important}
 .gc.on{box-shadow:0 0 0 2.5px var(--ink)}
 .gc.auto{width:auto;padding:0 12px;border-radius:99px;background:#fff;font-size:13px;font-weight:800;color:var(--mute);border:0;box-shadow:0 0 0 1.5px var(--line)}
 .gc.auto.on{color:var(--ink);box-shadow:0 0 0 2.5px var(--ink)}
+.pm-chip{background:color-mix(in srgb,var(--ec) 34%,transparent)}
+.pm-chip.plain{background:rgba(255,255,255,.14);box-shadow:inset 3px 0 0 rgba(255,255,255,.7)}

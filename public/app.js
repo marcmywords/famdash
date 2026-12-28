@@ -803,7 +803,8 @@
     var wx = n ? '<div class="pm-wx"><div class="pm-now">' + (n.line || '') + '<span class="pm-temp">' + n.temp + '°</span></div>' +
       '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div>' : '';
     function evLine(e) {
-      return '<li class="pm-chip" style="--ec:' + esc(calColor(e)) + '"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</li>';
+      var col = calColor(e);
+      return '<li class="pm-chip' + (col === '#ffffff' ? ' plain' : '') + '" style="--ec:' + esc(col) + '"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</li>';
     }
     function dayEvents(date, onlyAhead) {
       return d.events.filter(function (e) {
