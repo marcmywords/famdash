@@ -336,7 +336,7 @@ export default {
     if (path === '/manifest.json') {
       return json({
         name: 'famdash', short_name: 'famdash', start_url: '/', display: 'standalone',
-        background_color: '#f6f4ef', theme_color: '#f6f4ef',
+        background_color: '#e3eeee', theme_color: '#e3eeee',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       });
     }
