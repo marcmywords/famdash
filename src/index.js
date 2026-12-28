@@ -189,8 +189,8 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    if (path === '/app.css') return new Response(appCss, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'max-age=300' } });
-    if (path === '/app.js') return new Response(appJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=300' } });
+    if (path === '/app.css') return new Response(appCss, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
+    if (path === '/app.js') return new Response(appJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
     if (path === '/icon.svg') return new Response(iconSvg, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
     if (path === '/manifest.json') {
       return json({
