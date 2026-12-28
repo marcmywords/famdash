@@ -255,6 +255,16 @@ async function api(request, env, url) {
   if (path === '/api/photos' && request.method === 'GET') {
     const cfg = await loadConfig(env);
     if (!(cfg.photos && cfg.photos.album)) return json({ photos: [], album: false });
+    if (url.searchParams.get('check') === '1') {
+      // Fresh fetch with the hops listed (hosts and status codes only), for troubleshooting.
+      const trace = [];
+      try {
+        const list = await getAlbum(cfg.photos.album, trace);
+        return json({ ok: true, count: list.length, trace });
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e), trace });
+      }
+    }
     try {
       const got = await albumCached(env, cfg.photos.album);
       return json({ photos: got.list || [], album: true, error: got.error });
