@@ -403,7 +403,7 @@
     var html = '<div class="wkrow' + (intro ? ' intro' : '') + '">';
     for (var i = 0; i < 7; i++) {
       var date = addDaysYmd(mon, i), code = date === today ? todayCode : date > today ? 'ahead' : (hist[date] || 'none');
-      var cls = { f: 'full', s: 'saved', m: 'miss', none: 'none', ahead: 'ahead', open: 'open' }[code] || 'none';
+      var cls = { f: 'full', s: 'saved', m: 'miss', none: 'nochores', ahead: 'ahead', open: 'open' }[code] || 'nochores';
       var cel = date === today && code === 'f' && state.celebrate && state.celebrate.pid === id ? ' popin' : '';
       html += '<span class="wk ' + cls + (date === today ? ' today' : '') + cel + '" style="--i:' + i + '"><small>' + DAY[dowOf(date)].slice(0, 2) + '</small><i>' +
         (cls === 'full' ? CHECK : cls === 'saved' ? SHIELD : '') + '</i></span>';

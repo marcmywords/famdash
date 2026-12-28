@@ -481,8 +481,8 @@ body.eink{background:#fff}
 .wk.saved i{background:#e8efff;color:#5b8def}
 .wk.saved i svg{width:14px;height:14px}
 .wk.miss i{background:transparent;box-shadow:inset 0 0 0 2.5px #e7e2dc}
-.wk.none i{background:transparent}
-.wk.none i::after{content:"";width:5px;height:5px;border-radius:50%;background:#ddd7d0}
+.wk.nochores i{background:transparent}
+.wk.nochores i::after{content:"";width:5px;height:5px;border-radius:50%;background:#ddd7d0}
 .wk.ahead i{background:transparent;box-shadow:inset 0 0 0 2px #efebe6}
 .wk.open i{background:transparent;box-shadow:inset 0 0 0 2.5px #ffcf96}
 .wkrow.intro .wk.full i,.wkrow.intro .wk.saved i{animation:dotin .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i) * 70ms)}
