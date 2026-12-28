@@ -16,7 +16,7 @@ import { nextTrip, detectTrips, allTrips } from './trips.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { renderTvJpg } from './tv.js';
 import { ICONS, iconFor } from './choreicons.js';
-import { weatherSvg } from './icons.js';
+import { weatherSvg, weatherLine, FORK_LINE } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
 
 // A short version tag so every screen loads new styles and scripts after a deploy.
@@ -135,8 +135,9 @@ export async function dashboardData(env, { days = 7 } = {}) {
   const done = Object.fromEntries(dates.map((d, i) => [d, doneEntries[i] || {}]));
   const wx = {
     ...weather,
-    now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44) } : null,
-    days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
+    now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44), line: weatherLine(weather.now.icon, 40) } : null,
+    days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34), line: weatherLine(w.icon, 22) })),
+    forkSvg: FORK_LINE,
   };
   const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
   const found = await foundTrips(env, cfg, tz, today).catch(() => []);

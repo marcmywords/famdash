@@ -230,8 +230,9 @@
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear" href="/settings" aria-label="Settings">⚙︎</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
-      '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + choresPanel() + '</aside></div>' +
+      '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + (person(state.person) ? '' : photoSlot()) + choresPanel() + (person(state.person) ? photoSlot() : '') + '</aside></div>' +
       '</div>';
+    mountPhotoCard();
   }
 
   function iconSvg(name, map) {
@@ -596,8 +597,9 @@
     });
   }
   // Place the crop so the focus sits a little above the middle, since the strip covers the bottom.
-  function placeCrop(el, p, f) {
-    var W = window.innerWidth, H = window.innerHeight, aspect = p.w && p.h ? p.w / p.h : 1.5;
+  function placeCrop(el, p, f, targetY) {
+    var box = el.parentNode && el.parentNode.getBoundingClientRect ? el.parentNode.getBoundingClientRect() : null;
+    var W = box && box.width ? box.width : window.innerWidth, H = box && box.height ? box.height : window.innerHeight, aspect = p.w && p.h ? p.w / p.h : 1.5;
     var iw, ih;
     if (W / H > aspect) { iw = W; ih = W / aspect; } else { ih = H; iw = H * aspect; }
     function pos(focus, img, box, target) {
@@ -606,13 +608,62 @@
       var off = Math.min(extra, Math.max(0, focus * img - box * target));
       return off / extra * 100;
     }
-    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, 0.4).toFixed(1) + '%';
-    el._focus = f; el._photo = p;
+    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, targetY || 0.4).toFixed(1) + '%';
+    el._focus = f; el._photo = p; el._ty = targetY;
   }
   window.addEventListener('resize', function () {
     if (!photo.on || !photo.el) return;
     photo.el.querySelectorAll('.pm-img').forEach(function (im) { if (im._focus) placeCrop(im, im._photo, im._focus); });
   });
+
+  /* A photo card on the dashboard that shows the album too. It lives outside the
+     re-drawn page so it doesn't reload every minute. */
+  var card = { el: null, i: 0, timer: null, loading: false, front: 0 };
+  function photoSlot() {
+    var ph = state.data && state.data.photos;
+    return ph && ph.album && !EINK ? '<div id="photoSlot"></div>' : '';
+  }
+  function mountPhotoCard() {
+    var slot = document.getElementById('photoSlot');
+    if (!slot) return;
+    if (!card.el) {
+      card.el = document.createElement('button');
+      card.el.className = 'panel photo-card';
+      card.el.setAttribute('aria-label', 'Photo mode');
+      card.el.innerHTML = '<img alt=""><img alt=""><span class="pc-hint">' + PHOTO_ICON + '</span>';
+      card.el.addEventListener('click', function (e) { e.stopPropagation(); startPhotos(true); });
+    }
+    slot.appendChild(card.el);
+    if (photo.list && photo.list.length) { if (!card.timer) startCard(); return; }
+    if (card.loading) return;
+    card.loading = true;
+    api('/api/photos').then(function (r) {
+      if (r.photos && r.photos.length) { photo.list = r.photos; startCard(); }
+      else if (card.el.parentNode) card.el.parentNode.removeChild(card.el);
+    }).catch(function () {});
+  }
+  function startCard() {
+    if (card.timer) return;
+    card.order = shuffle(photo.list.slice());
+    cardNext();
+    var secs = (state.data.photos && state.data.photos.seconds) || 60;
+    card.timer = setInterval(function () { if (!photo.on && document.body.contains(card.el)) cardNext(); }, Math.max(30, secs) * 1000);
+  }
+  function cardNext() {
+    var p = card.order[card.i++ % card.order.length];
+    if (!p || !p.u) return;
+    var imgs = card.el.querySelectorAll('img'), back = imgs[1 - card.front];
+    var w = Math.min(1200, Math.round((card.el.clientWidth || 400) * Math.min(window.devicePixelRatio || 1, 2) * 1.4));
+    findFocus(p).then(function (f) {
+      back.onload = function () {
+        placeCrop(back, p, f, 0.45);
+        back.classList.add('show');
+        imgs[card.front].classList.remove('show');
+        card.front = 1 - card.front;
+      };
+      back.src = p.u + '=w' + w;
+    });
+  }
   function startPhotos(asked) {
     if (photo.on || EINK) return;
     var cfgPhotos = state.data && state.data.photos;
@@ -687,14 +738,16 @@
   function drawPhotoInfo() {
     var d = state.data;
     if (!photo.on || !d) return;
-    var tz = d.tz, today = d.today, tomorrow = addDays(today, 1), nowMs = Date.now();
-    var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    var tz = d.tz, today = d.today, nowMs = Date.now();
+    var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/, '');
+    var ampm = /PM/.test(new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric' })) ? 'pm' : 'am';
     var dateLine = new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' });
-    var w = (d.weather.days || [])[0], n = d.weather.now;
-    var wx = n ? '<div class="pm-wx">' + (n.svg || '') + '<span><b>' + n.temp + '°</b> ' + esc(n.text) + (w && w.high != null ? ' · high ' + w.high + '°' : '') + '</span></div>' : '';
+    var w0 = (d.weather.days || [])[0], n = d.weather.now;
+    var wx = n ? '<div class="pm-wx">' + (n.line || '') + '<div class="pm-wxt"><div class="pm-temp">' + n.temp + '°</div>' +
+      '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div></div>' : '';
     function evLine(e) {
       var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
-      return '<li><span class="pm-dot pc-' + esc(c) + '"></span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '<span class="pm-et">' + esc(e.title) + '</span></li>';
+      return '<li><i class="pm-dot pc-' + esc(c) + '"></i><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</li>';
     }
     function dayEvents(date, onlyAhead) {
       return d.events.filter(function (e) {
@@ -706,15 +759,15 @@
     (d.weather.days || []).forEach(function (x) { wxBy[x.date] = x; });
     var days = d.dates.slice(0, 7).map(function (date, i) {
       var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
-      return '<div class="pm-day' + (i === 0 ? ' today' : '') + '"><div class="pm-dh"><b>' + (i === 0 ? 'Today' : DAY[dowOf(date)]) + '</b>' +
-        (w2 ? '<span class="pm-dwx">' + (w2.svg || '') + (w2.high != null ? w2.high + '°' : '') + '</span>' : '') + '</div>' +
-        '<ul>' + evs.slice(0, 2).map(evLine).join('') + (evs.length > 2 ? '<li class="pm-more">+' + (evs.length - 2) + ' more</li>' : '') + '</ul>' +
-        (meal ? '<div class="pm-meal">' + esc(meal.title) + '</div>' : '') + '</div>';
+      return '<div class="pm-day' + (i === 0 ? ' today' : '') + '">' +
+        '<div class="pm-dh"><span class="pm-dn">' + (i === 0 ? 'Today' : DAY[dowOf(date)]) + '</span>' +
+        (w2 ? '<span class="pm-dwx">' + (w2.line || '') + '<b>' + (w2.high != null ? w2.high + '°' : '') + '</b><em>' + (w2.low != null ? w2.low + '°' : '') + '</em></span>' : '') + '</div>' +
+        '<ul>' + (evs.slice(0, 2).map(evLine).join('') || '<li class="pm-free">Free</li>') + '</ul>' +
+        (evs.length > 2 ? '<div class="pm-more">+' + (evs.length - 2) + ' more</div>' : '') +
+        (meal ? '<div class="pm-meal">' + (d.weather.forkSvg || '') + '<span>' + esc(meal.title) + '</span></div>' : '') + '</div>';
     }).join('');
-    var t = d.trip;
     photo.el.querySelector('.pm-info').innerHTML =
-      '<div class="pm-top"><div class="pm-time">' + esc(nowTime) + '</div><div class="pm-date">' + esc(dateLine) + '</div>' + wx +
-      (t ? '<div class="pm-trip' + (t.phase === 'pack' ? ' pack' : '') + '">' + SUITCASE + '<span>' + esc(tripText(t)) + (t.phase === 'pack' ? ' · ' + esc(packText(t)) : '') + '</span></div>' : '') + '</div>' +
+      '<div class="pm-top"><div class="pm-clock"><div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div><div class="pm-date">' + esc(dateLine) + '</div></div>' + wx + '</div>' +
       '<div class="pm-week">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
