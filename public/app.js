@@ -447,7 +447,31 @@
     state.dayOff = (state.dayOff || 0) + (dx < 0 ? 1 : -1) * weekCols();
     renderDashboard();
   }, { passive: true });
+  // ?crops=1: a check sheet of every album photo, with the people band found and whether it
+  // fills a 21:9, 16:9 or portrait screen, or shows whole over a blur.
+  function cropSheet() {
+    app.className = '';
+    app.innerHTML = '<div class="page"><h1>Photo crops</h1><div class="cropgrid">Loading…</div></div>';
+    api('/api/photos').then(function (r) {
+      var list = r.photos || [], grid = app.querySelector('.cropgrid');
+      grid.innerHTML = '';
+      list.forEach(function (p, i) {
+        findFocus(p).then(function (f) {
+          var a = p.w / p.h, row = document.createElement('div');
+          row.className = 'croprow';
+          var marks = [['21:9', 21 / 9], ['16:9', 16 / 9], ['9:16', 9 / 16]].map(function (s2) {
+            return '<span class="' + (cropFits(p, f, s2[1]) ? 'ok' : 'blur') + '">' + s2[0] + ' ' + (cropFits(p, f, s2[1]) ? 'crop' : 'whole') + '</span>';
+          }).join('');
+          row.innerHTML = '<div class="cthumb" style="aspect-ratio:' + a.toFixed(3) + '"><img src="' + esc(p.u) + '=w240" alt="">' +
+            (f.by ? '<i style="top:' + (f.by[0] * 100).toFixed(1) + '%;height:' + ((f.by[1] - f.by[0]) * 100).toFixed(1) + '%"></i>' : '') + '</div>' +
+            '<div><b>' + (i + 1) + '</b> ' + (a < 1 ? 'tall' : 'wide') + (f.by ? ' · people band ' + Math.round((f.by[1] - f.by[0]) * 100) + '% of height' : ' · no people found') + '<div class="cmarks">' + marks + '</div></div>';
+          grid.appendChild(row);
+        });
+      });
+    });
+  }
   function load() {
+    if (params.get('crops') === '1') { cropSheet(); return Promise.resolve(); }
     return api('/api/dashboard').then(function (d) {
       if (DEMO) demoData(d);
       state.data = d;
@@ -680,7 +704,7 @@
      otherwise a quick map of detail and skin tones, weighted toward the middle. */
   var focusCache = {};
   try { focusCache = JSON.parse(localStorage.getItem('famdash_focus') || '{}'); } catch (e) {}
-  function focusKey(p) { return p.u.slice(-24); }
+  function focusKey(p) { return 'v2' + p.u.slice(-24); }
   function saveFocus(p, f) {
     focusCache[focusKey(p)] = f;
     var keys = Object.keys(focusCache);
@@ -705,9 +729,14 @@
           if (list && list.length) {
             var sx = 0, sy = 0, sw = 0;
             list.forEach(function (f) { var b = f.boundingBox, a = b.width * b.height; sx += (b.x + b.width / 2) * a; sy += (b.y + b.height / 2) * a; sw += a; });
-            return finish({ x: sx / sw / w, y: sy / sw / h, faces: list.length });
+            var y0 = 1, y1 = 0, x0 = 1, x1 = 0;
+            list.forEach(function (f) { var b = f.boundingBox; y0 = Math.min(y0, (b.y - b.height * 0.3) / h); y1 = Math.max(y1, (b.y + b.height * 1.15) / h); x0 = Math.min(x0, b.x / w); x1 = Math.max(x1, (b.x + b.width) / w); });
+            return finish({ x: sx / sw / w, y: sy / sw / h, faces: list.length, by: [Math.max(0, y0), Math.min(1, y1)], bx: [x0, x1] });
           }
           var data = cx.getImageData(0, 0, w, h).data, tx = 0, ty = 0, tw = 0;
+          // Where the people are: skin-toned detail, lightly weighted toward the middle. Its
+          // spread (the band holding most of it) says whether a tight crop can keep everyone.
+          var sk = [], skTotal = 0;
           for (var y = 1; y < h - 1; y++) {
             for (var x = 1; x < w - 1; x++) {
               var i = (y * w + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
@@ -719,15 +748,35 @@
               var dx = x / w - 0.5, dy = y / h - 0.45, center = 1.2 - Math.min(1, Math.sqrt(dx * dx + dy * dy) * 1.6);
               var wt = (edge + sat * 0.15) * skin * center;
               tx += x * wt; ty += y * wt; tw += wt;
+              if (skin > 1) { var dd = Math.sqrt(dx * dx + dy * dy), sw2 = (edge + 6) * Math.max(0.15, Math.min(1.3, 1.3 - dd * 1.4)); sk.push([x / w, y / h, sw2]); skTotal += sw2; }
             }
           }
           if (!tw) return finish(fallback);
-          finish({ x: tx / tw / w, y: ty / tw / h });
+          var out = { x: tx / tw / w, y: ty / tw / h };
+          if (sk.length > w * h * 0.01) {
+            var band = function (k) {
+              sk.sort(function (a, b) { return a[k] - b[k]; });
+              var lo = null, hi = null, c = 0;
+              for (var j = 0; j < sk.length; j++) { c += sk[j][2]; if (lo === null && c >= skTotal * 0.12) lo = sk[j][k]; if (c >= skTotal * 0.88) { hi = sk[j][k]; break; } }
+              return [lo, hi === null ? sk[sk.length - 1][k] : hi];
+            };
+            out.by = band(1); out.bx = band(0);
+          }
+          finish(out);
         });
       };
       img.onerror = function () { finish(fallback); };
-      img.src = '/api/photo-thumb?u=' + encodeURIComponent(p.u);
+      img.src = '/api/photo-thumb?u=' + encodeURIComponent(p.u) + '&w=160';
     });
+  }
+  // Can a photo fill a screen of this shape without cutting anyone off? Wide enough overlap
+  // always crops; otherwise it crops only when the band where the people are fits in view.
+  function cropFits(p, f, screenAspect) {
+    var a = p.w && p.h ? p.w / p.h : 1.5, k = Math.min(a / screenAspect, screenAspect / a);
+    if (k >= FIT_BELOW) return true;
+    if (k < 0.2 || !f || !f.by) return false;
+    var b = a < screenAspect ? f.by : f.bx;
+    return b[1] - b[0] <= k * 1.02;
   }
   // Place the crop so the focus sits a little above the middle, since the strip covers the bottom.
   // Where to put the subject in photo mode: the middle of the clear part of the screen,
@@ -750,7 +799,7 @@
     var iw, ih;
     // Photo mode: when filling the screen would throw away more than half the photo (a portrait
     // photo on a wide screen, say), show the whole photo over a blurred copy of itself instead.
-    var fit = el.classList && el.classList.contains('pm-img') && Math.min(aspect / (W / H), (W / H) / aspect) < FIT_BELOW;
+    var fit = el.classList && el.classList.contains('pm-img') && !cropFits(p, f, W / H);
     if (el.classList && el.classList.contains('pm-img')) el.classList.toggle('fit', fit);
     if (fit) {
       if (W / H > aspect) { ih = H; iw = H * aspect; } else { iw = W; ih = W / aspect; }
@@ -770,7 +819,15 @@
       return off / extra * 100;
     }
     var ty = targetY || clearTarget(el, H);
-    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, ty).toFixed(1) + '%';
+    var px = pos(f.x, iw, W, 0.5), py = pos(f.y, ih, H, ty);
+    // A tight crop of a tall photo: centre the people's band where the subject goes, and keep
+    // all of the band on screen.
+    if (f.by && W / H > aspect && Math.min(aspect / (W / H), (W / H) / aspect) < FIT_BELOW && ih - H > 1) {
+      var mid = (f.by[0] + f.by[1]) / 2, off = mid * ih - ty * H;
+      off = Math.max(f.by[1] * ih - H, Math.min(f.by[0] * ih, off));
+      py = Math.max(0, Math.min(ih - H, off)) / (ih - H) * 100;
+    }
+    el.style.objectPosition = px.toFixed(1) + '% ' + py.toFixed(1) + '%';
     el._focus = f; el._photo = p; el._ty = targetY; el._fit = false;
     return false;
   }
