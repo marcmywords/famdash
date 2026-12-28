@@ -592,3 +592,6 @@ body.art .pm-week{padding-top:0}
 body.art .pm-blur{height:18%}
 body.art .pm-bimg{--bs:7vh;--bf:15vh}
 body.art .pm-bw{transition:none}
+
+/* screensaver: no pointer anywhere */
+body.saver,body.saver *{cursor:none!important}

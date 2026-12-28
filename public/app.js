@@ -9,6 +9,10 @@
   var DEMO = params.get('demo') === '1'; // sample chores and streaks, nothing saved
   // art=1: a still picture for the Frame TV's Art Mode (made by /tv.jpg). No buttons, no clock, no timers.
   var ART = params.get('art') === '1';
+  // saver=1: a Windows screensaver (Lively Wallpaper and the like). Straight into photo mode,
+  // no cursor, and taps don't close it, since the screensaver app closes itself on input.
+  var SAVER = params.get('saver') === '1';
+  if (SAVER) document.body.classList.add('saver');
   if (ART) { TV = true; document.body.classList.add('art'); }
   if (TV) document.body.classList.add('tv');
   if (EINK) document.body.classList.add('eink');
@@ -827,7 +831,7 @@
     });
   }
   function stopPhotos() {
-    if (!photo.on) return;
+    if (!photo.on || SAVER) return;
     photo.on = false;
     clearInterval(photo.timer); clearInterval(photo.clock);
     if (photo.el) photo.el.parentNode.removeChild(photo.el);
@@ -1247,7 +1251,7 @@
     setInterval(load, 5 * 60 * 1000);
     setInterval(function () { if (state.data && sheet.hidden && !photo.on) renderDashboard(); }, 60 * 1000);
     setInterval(checkIdle, 30 * 1000);
-    if (params.get('photos') === '1') first.then(function () { startPhotos(true); });
+    if (params.get('photos') === '1' || SAVER) first.then(function () { startPhotos(true); });
     if (TV) {
       setInterval(function () {
         if (!state.data || !sheet.hidden) return;
