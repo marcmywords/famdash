@@ -277,9 +277,15 @@
     } else {
       when = s.toLocaleDateString('en-US', dayFmt) + ', ' + fmtTime(ev.start, d.tz) + ' to ' + fmtTime(ev.end, d.tz);
     }
-    openSheet('<h3>' + esc(ev.title) + '</h3><div class="meta">' + esc(when) + (cal ? '<br>' + esc(cal.name) + ' calendar' : '') + '</div>' +
+    openSheet('<h3>' + esc(ev.title) + '</h3><div class="meta">' + esc(when) + (cal ? '<br>' + esc(cal.name) + (cal.hidden ? '' : ' calendar') : '') + '</div>' +
       (ev.location ? '<p><b>Where:</b> ' + esc(ev.location) + '</p>' : '') +
-      (ev.description ? '<p>' + esc(ev.description.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')) + '</p>' : ''));
+      (ev.description ? '<p>' + esc(ev.description.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')) + '</p>' : '') +
+      (ev.voice ? '<div class="actions"><button class="btn danger" data-delev="' + esc(ev.id) + '">Delete event</button></div>' : ''));
+    var del = sheet.querySelector('[data-delev]');
+    if (del) del.onclick = function () {
+      if (!confirm('Delete "' + ev.title + '"?')) return;
+      api('/api/events/' + encodeURIComponent(ev.id), { method: 'DELETE' }).then(function () { sheet.hidden = true; load(); });
+    };
   }
 
   function showMeal(date) {
@@ -344,6 +350,7 @@
   function whenText(c) {
     var days = (c.days || []).map(function (d) { return DAY[d]; }).join(', ');
     if (c.freq === 'daily') return 'Every day';
+    if (c.freq === 'once') return 'Just on ' + new Date(c.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
     if (c.freq === 'weekly') return (c.days || []).length === 7 ? 'Every day' : 'Every ' + days;
     if (c.freq === 'biweekly') return 'Every other ' + days;
     if (c.monthMode === 'nth') return ({ 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', '-1': 'Last' })[c.nth] + ' ' + LONGDAY[c.nthWeekday] + ' of each month';
@@ -457,6 +464,7 @@
         cfg.people.map(function (p) { return '<button type="button" class="pill' + (c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
     });
     html += '<div class="actions"><button class="btn" id="save">Save settings</button></div></form>' +
+      '<div class="panel" style="margin-bottom:14px"><h2>Siri and voice <a href="/voice">Set up</a></h2><div class="hint">Ask Siri for today\'s chores, add chores and check them off, and add events, from an iPad, iPhone or HomePod.</div></div>' +
       '<div class="panel"><h2>Other screens</h2><div class="hint">Add <b>?tv=1</b> to the address for a TV (it rotates through each person), or <b>?eink=1</b> for a plain black and white look. The e-ink frame uses <b>/frame.png</b>, and <b>/frame.png?p=</b> plus a person\'s id shows one person (' + cfg.people.map(function (p) { return esc(p.id); }).join(', ') + ').</div></div></div>';
     app.className = '';
     app.innerHTML = html;
@@ -507,8 +515,37 @@
     });
   }
 
+
+  /* ---------- voice (Siri) setup ---------- */
+  function voicePage() {
+    api('/api/voice-key').then(drawVoice).catch(function (err) { app.innerHTML = '<div class="page">Couldn\'t load voice setup: ' + esc(err.message) + '</div>'; });
+  }
+  function drawVoice(v) {
+    var base = location.origin + '/api/voice/';
+    var hdr = '<b>Headers:</b> add <code>X-Famdash-Voice</code> with the value <code>' + esc(v.voiceKey) + '</code>';
+    var html = '<div class="page"><a class="back" href="/settings">← Settings</a><h1>Siri and voice</h1>' +
+      '<p class="hint">Build these in the Shortcuts app on each iPad (or on your iPhone, so the HomePod can run them). The shortcut\'s name is what you say to Siri. ' +
+      'The voice key below can only read and add chores and add events, so it\'s safe inside a shortcut. Don\'t share the shortcuts outside the family, and reset the key here if one gets out.</p>';
+    v.people.forEach(function (p) {
+      var who = esc(p.id);
+      html += '<div class="panel" style="margin:14px 0"><h2>' + esc(p.name) + '</h2>' +
+        '<p><b>1. "' + esc(p.name) + '\'s chores"</b> (reads today\'s list)<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'chores?person=' + who + '</code><br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
+        '<p><b>2. "Add a chore for ' + esc(p.name) + '"</b><br>• <i>Ask for Input</i> (Text): "What\'s the chore, and when?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'add-chore</code>, Method <b>POST</b>, Request Body <b>JSON</b>: <code>person</code> = <code>' + who + '</code>, <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL<br><span class="hint">Say it like "feed the dog tomorrow", "clean room Saturday" or "trash every Tuesday".</span></p>' +
+        '<p><b>3. "I finished a chore"</b><br>• <i>Ask for Input</i> (Text): "Which chore did you finish?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'done</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
+        '<p><b>4. "Add to famdash"</b> (calendar event)<br>• <i>Ask for Input</i> (Text): "What\'s the event?"<br>• <i>Ask for Input</i> (Date and Time): "When is it?"<br>• <i>Format Date</i>: Provided Input, format <b>ISO 8601</b>, include time<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'add-event</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = first Provided Input, <code>start</code> = Formatted Date<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p></div>';
+    });
+    html += '<div class="actions"><button class="btn danger" id="resetvk">Reset the voice key</button></div><p class="hint">Resetting stops every existing shortcut until you paste the new key into it.</p></div>';
+    app.className = '';
+    app.innerHTML = html;
+    document.getElementById('resetvk').onclick = function () {
+      if (!confirm('Reset the voice key? Every shortcut will need the new one.')) return;
+      api('/api/voice-key', { method: 'POST' }).then(drawVoice);
+    };
+  }
+
   /* ---------- start ---------- */
   if (location.pathname === '/chores') choresPage();
+  else if (location.pathname === '/voice') voicePage();
   else if (location.pathname === '/settings') settingsPage();
   else {
     load();

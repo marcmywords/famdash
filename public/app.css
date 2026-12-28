@@ -161,3 +161,6 @@ body.tv{font-size:118%}
 body.tv .evb{font-size:15px}
 body.eink *{box-shadow:none!important;transition:none!important;animation:none!important}
 body.eink .cal,body.eink .panel,body.eink .aday{border:2px solid #000}
+
+.page code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.page .panel p{line-height:1.55;margin:10px 0}

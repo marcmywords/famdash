@@ -11,6 +11,7 @@ import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
+import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
 
 // A short version tag so every screen loads new styles and scripts after a deploy.
 const VER = (() => {
@@ -103,6 +104,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     cached(env, 'meals2', 900, () => getMeals(env)).catch((e) => ({ error: String(e.message || e), byDow: {} })),
     env.FAMDASH.get('chores', 'json').then((c) => c || []),
   ]);
+  const voiceEvents = await localEvents(env, cfg, tz, today, addDays(today, days));
   const doneEntries = await Promise.all(dates.map((d) => env.FAMDASH.get(`done:${d}`, 'json')));
   const done = Object.fromEntries(dates.map((d, i) => [d, doneEntries[i] || {}]));
   const wx = {
@@ -110,10 +112,12 @@ export async function dashboardData(env, { days = 7 } = {}) {
     now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44) } : null,
     days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
   };
+  const pub = publicConfig(cfg);
+  pub.calendars = pub.calendars.concat(voiceCalendars(cfg).map((c) => ({ ...c, connected: true, hidden: true })));
   return {
     tz, today, now: new Date().toISOString(), dates,
-    ...publicConfig(cfg),
-    events: cal.events, calendarErrors: cal.errors,
+    ...pub,
+    events: cal.events.concat(voiceEvents), calendarErrors: cal.errors,
     weather: wx, meals: mealsForDates(meals, dates),
     chores: chores.map((c) => ({ ...c, when: describe(c) })),
     choreDays: choresFor(chores, dates),
@@ -181,6 +185,21 @@ async function api(request, env, url) {
   if (path === '/api/settings' && request.method === 'GET') {
     return json(publicConfig(await loadConfig(env)));
   }
+  if (path === '/api/voice-key' && (request.method === 'GET' || request.method === 'POST')) {
+    const cfg = await loadConfig(env);
+    if (!cfg.voiceKey || request.method === 'POST') {
+      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      cfg.voiceKey = 'v' + [...bytes].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 20);
+      await env.FAMDASH.put('config', JSON.stringify(cfg));
+    }
+    return json({ voiceKey: cfg.voiceKey, people: cfg.people.map((p) => ({ id: p.id, name: p.name })) });
+  }
+  const evDel = /^\/api\/events\/voice:([\w-]+)$/.exec(path);
+  if (evDel && request.method === 'DELETE') {
+    const list = ((await env.FAMDASH.get('local-events', 'json')) || []).filter((e) => e.id !== evDel[1]);
+    await env.FAMDASH.put('local-events', JSON.stringify(list));
+    return json({ ok: true });
+  }
   if (path === '/api/settings' && request.method === 'POST') {
     const cfg = await loadConfig(env);
     const next = mergeSettings(cfg, await readBody(request));
@@ -208,6 +227,17 @@ export default {
       });
     }
 
+    if (path.startsWith('/api/voice/')) {
+      const cfg = await loadConfig(env);
+      const vk = request.headers.get('x-famdash-voice') || url.searchParams.get('vk') || '';
+      if (!voiceKeyOk(cfg, vk) && !keyOk(env, getKey(request, url))) {
+        return new Response('famdash needs its voice key.', { status: 401, headers: { 'content-type': 'text/plain' } });
+      }
+      try { return await handleVoice(request, env, url); } catch (err) {
+        return new Response(String(err.message || err), { status: 400, headers: { 'content-type': 'text/plain' } });
+      }
+    }
+
     const key = getKey(request, url);
     if (!keyOk(env, key)) {
       if (path.startsWith('/api/') || path.startsWith('/frame')) return json({ error: 'Family key needed' }, 401);
@@ -215,7 +245,7 @@ export default {
     }
 
     // A ?key= link stores the key on this device, then drops it from the address bar.
-    if (url.searchParams.has('key') && (path === '/' || path === '/settings' || path === '/chores')) {
+    if (url.searchParams.has('key') && (path === '/' || path === '/settings' || path === '/chores' || path === '/voice')) {
       url.searchParams.delete('key');
       return new Response(null, {
         status: 302,
@@ -230,7 +260,7 @@ export default {
       if (path.startsWith('/api/')) return await api(request, env, url);
       if (path === '/frame') return await renderFrame(env, url, dashboardData);
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
-      if (path === '/' || path === '/settings' || path === '/chores') {
+      if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {
         return new Response(APP_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
       return new Response('Not found', { status: 404 });

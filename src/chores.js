@@ -18,6 +18,8 @@ export function occursOn(chore, date) {
   switch (chore.freq) {
     case 'daily':
       return true;
+    case 'once':
+      return date === chore.date;
     case 'biweekly': {
       if (!(chore.days || []).includes(d)) return false;
       const weeks = Math.floor(daysBetween(startOfWeek(chore.start || date), startOfWeek(date)) / 7);
@@ -48,7 +50,7 @@ export function choresFor(chores, dates) {
   return out;
 }
 
-const FREQS = new Set(['daily', 'weekly', 'biweekly', 'monthly']);
+const FREQS = new Set(['once', 'daily', 'weekly', 'biweekly', 'monthly']);
 
 export function cleanChore(input, existingId) {
   const c = {
@@ -58,6 +60,7 @@ export function cleanChore(input, existingId) {
     freq: FREQS.has(input.freq) ? input.freq : 'weekly',
     days: Array.isArray(input.days) ? [...new Set(input.days.map(Number).filter((n) => n >= 0 && n <= 6))].sort() : [],
     start: /^\d{4}-\d{2}-\d{2}$/.test(input.start || '') ? input.start : undefined,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(input.date || '') ? input.date : undefined,
     monthMode: input.monthMode === 'nth' ? 'nth' : 'date',
     monthDay: Math.min(31, Math.max(1, Number(input.monthDay) || 1)),
     nth: [1, 2, 3, 4, -1].includes(Number(input.nth)) ? Number(input.nth) : 1,
@@ -67,6 +70,7 @@ export function cleanChore(input, existingId) {
   if (!c.title) throw new Error('A chore needs a name.');
   if (!c.people.length) throw new Error('Pick who the chore is for.');
   if ((c.freq === 'weekly' || c.freq === 'biweekly') && !c.days.length) throw new Error('Pick at least one day.');
+  if (c.freq === 'once' && !c.date) throw new Error('Pick the day.');
   return c;
 }
 
@@ -74,6 +78,7 @@ export function describe(c) {
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const days = (c.days || []).map((d) => names[d]).join(', ');
   if (c.freq === 'daily') return 'Every day';
+  if (c.freq === 'once') return `Just on ${new Date(`${c.date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })}`;
   if (c.freq === 'weekly') return (c.days || []).length === 7 ? 'Every day' : `Every ${days}`;
   if (c.freq === 'biweekly') return `Every other ${days}`;
   if (c.monthMode === 'nth') {
