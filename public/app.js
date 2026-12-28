@@ -705,7 +705,7 @@
   }
   window.addEventListener('resize', function () {
     if (!photo.on || !photo.el) return;
-    photo.el.querySelectorAll('.pm-img').forEach(function (im) { if (im._focus) placeCrop(im, im._photo, im._focus, im._ty); });
+    photo.el.querySelectorAll('.pm-img').forEach(function (im, i) { if (im._focus) { placeCrop(im, im._photo, im._focus, im._ty); var tw = photo.el.querySelectorAll('.pm-bimg')[i]; if (tw) tw.style.objectPosition = im.style.objectPosition; } });
   });
 
   /* A photo card on the dashboard that shows the album too. It lives outside the
@@ -783,7 +783,7 @@
     photo.on = true;
     var el = document.createElement('div');
     el.className = 'photomode';
-    el.innerHTML = '<img class="pm-img" alt=""><img class="pm-img" alt="">' +
+    el.innerHTML = '<img class="pm-img" alt=""><img class="pm-img" alt=""><img class="pm-bimg" alt=""><img class="pm-bimg" alt="">' +
       '<div class="pm-blur"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pm-info"></div>';
     document.body.appendChild(el);
     document.body.classList.add('in-photos');
@@ -807,7 +807,11 @@
     findFocus(p).then(function (f) {
       if (!photo.on) return;
       placeCrop(back, p, f);
+      // A blurred twin of the photo, a little larger than the screen, keeps the blur
+      // full strength right to the bottom edge (a backdrop blur thins out at the edge).
+      var twins = photo.el.querySelectorAll('.pm-bimg'), twin = twins[1 - photo.front];
       back.onload = function () {
+        if (twin) { twin.style.objectPosition = back.style.objectPosition; twin.src = url; twin.classList.add('show'); twins[photo.front].classList.remove('show'); }
         back.classList.add('show');
         imgs[photo.front].classList.remove('show');
         photo.front = 1 - photo.front;

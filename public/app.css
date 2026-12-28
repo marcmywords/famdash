@@ -577,3 +577,15 @@ body.art .pm-week{padding-top:0}
 .chore .cby .av{width:22px;height:22px;font-size:10px;border:2px solid #fff;box-shadow:0 1px 2px rgba(45,42,50,.12)}
 .chore .cshared{width:18px;height:18px;color:#b3adb8}
 .chore .cshared svg{width:18px;height:18px}
+
+/* photo mode: a blurred twin of the photo holds the blur at full strength to the very
+   bottom edge, then feathers out. --bs is where it is solid up to, --bf where it ends. */
+.pm-bimg{position:absolute;left:-56px;right:-56px;top:-56px;bottom:-56px;width:calc(100% + 112px);height:calc(100% + 112px);object-fit:cover;object-position:50% 40%;
+  filter:blur(28px);opacity:0;transition:opacity 1.6s ease;pointer-events:none;--bs:9vh;--bf:19vh;
+  -webkit-mask-image:linear-gradient(to top,#000 0,#000 calc(56px + var(--bs)),transparent calc(56px + var(--bf)));
+  mask-image:linear-gradient(to top,#000 0,#000 calc(56px + var(--bs)),transparent calc(56px + var(--bf)))}
+.pm-bimg.show{opacity:1}
+@media (max-width:900px){.pm-bimg{--bs:16vh;--bf:30vh}}
+/* TV: the blur feathers off lower */
+body.art .pm-blur{height:18%}
+body.art .pm-bimg{--bs:7vh;--bf:15vh;transition:none}
