@@ -258,7 +258,9 @@ async function api(request, env, url) {
     let src;
     try { src = new URL(url.searchParams.get('u') || ''); } catch { return json({ error: 'Bad photo' }, 400); }
     if (src.protocol !== 'https:' || src.hostname !== 'lh3.googleusercontent.com' || src.search || !/^\/(pw\/)?[A-Za-z0-9_-]+$/.test(src.pathname)) return json({ error: 'Bad photo' }, 400);
-    const res = await fetch(`${src.toString()}=w96-h96`, { cf: { cacheTtl: 86400 } });
+    // w: a bigger copy (up to 4K) for the Frame TV picture, whose renderer can't always load Google's photo addresses itself
+    const w = Math.min(3840, Math.max(0, Math.round(Number(url.searchParams.get('w')) || 0)));
+    const res = await fetch(`${src.toString()}${w >= 96 ? `=w${w}` : '=w96-h96'}`, { cf: { cacheTtl: 86400 } });
     if (!res.ok) return new Response('Not found', { status: 404 });
     return new Response(res.body, { headers: { 'content-type': res.headers.get('content-type') || 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
   }

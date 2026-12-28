@@ -537,6 +537,7 @@
     var W = window.innerWidth * dpr, H = window.innerHeight * dpr;
     var aspect = p.w && p.h ? p.w / p.h : 1.5;
     var w = Math.min(ART ? 3840 : 2560, Math.round(Math.max(W, H * aspect)));
+    if (ART) return '/api/photo-thumb?u=' + encodeURIComponent(p.u) + '&w=' + w; // fetched by famdash itself
     return p.u + '=w' + w;
   }
 
