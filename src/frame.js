@@ -87,7 +87,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
     return `<section class="day${date === today ? ' today' : ''}">
       <header><span class="dn">${DAY[dow(date)]}</span><span class="num${date === today ? ' tnum' : ''}">${n}</span>
       ${w ? `<span class="wx">${weatherSvg(w.icon, 34)}<b>${w.high ?? '–'}°</b><small>${w.low ?? '–'}°</small></span>` : ''}</header>
-      <div class="meal${meal ? '' : ' nomeal'}">${meal ? esc(meal.title) : 'No dinner planned'}</div>
+      <div class="meal${meal ? '' : ' nomeal'}"><span>${meal ? esc(meal.title) : 'No dinner planned'}</span></div>
       <ul>${items || '<li class="none">Nothing planned</li>'}${more}</ul>
     </section>`;
   };
@@ -130,13 +130,14 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nun
 .av{flex:none;display:inline-grid;place-items:center;border-radius:50%;font-weight:900;border:3px solid #000;object-fit:cover}
 .grid{flex:1;display:grid;grid-template-${portrait ? 'rows' : 'columns'}:repeat(${days.length},minmax(0,1fr));gap:12px;min-height:0}
 .day{border:3px solid #000;border-radius:24px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;min-${portrait ? 'height' : 'width'}:0}
-.day header{display:flex;align-items:center;gap:8px}
+.day header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dn{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:600}
 .num{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:500}
 .tnum{background:#e00000;color:#fff;font-family:"Nunito";font-weight:900;font-size:22px;width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center}
-.wx{margin-left:auto;display:flex;align-items:center;gap:2px;font-size:19px}
+.wx{${portrait ? 'margin-left:auto;' : 'width:100%;'}display:flex;align-items:center;gap:2px;font-size:19px}
 .wx small{font-size:17px;margin-left:3px}
-.meal{background:#ffd400;border-radius:999px;padding:5px 12px;font-size:${portrait ? 21 : 17}px;font-weight:900;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meal{background:#ffd400;border-radius:16px;padding:6px 12px;font-size:${portrait ? 21 : 17}px;font-weight:900;line-height:1.2}
+.meal span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .meal.nomeal{background:#fff;border:2.5px solid #000;font-weight:700;font-style:italic}
 .day ul{list-style:none;display:flex;flex-direction:${portrait ? 'row' : 'column'};flex-wrap:wrap;gap:7px;flex:1;align-content:flex-start}
 .ev{position:relative;border:3px solid #000;border-radius:14px;padding:6px 10px;font-size:${portrait ? 21 : 18}px;line-height:1.2;${portrait ? 'width:calc(50% - 4px);' : ''}}
