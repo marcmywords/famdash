@@ -110,7 +110,7 @@ export async function handleVoice(request, env, url) {
     const key = `done:${today}`;
     const done = (await env.FAMDASH.get(key, 'json')) || {};
     done[keyFor(best, person.id)] = { by: person.id, at: new Date().toISOString(), voice: true };
-    await env.FAMDASH.put(key, JSON.stringify(done), { expirationTtl: 60 * 86400 });
+    await env.FAMDASH.put(key, JSON.stringify(done), { expirationTtl: 400 * 86400 });
     const left = chores.filter((c) => !done[keyFor(c, person.id)]).length;
     return text(`Checked off "${best.title}". ${left ? `${left} left today.` : 'That was the last one today!'}`);
   }

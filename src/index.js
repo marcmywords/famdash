@@ -11,6 +11,7 @@ import { getMeals, mealsForDates } from './meals.js';
 import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { getAlbum } from './photos.js';
+import { getStreaks } from './streaks.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -114,6 +115,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44) } : null,
     days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
   };
+  const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
   const pub = publicConfig(cfg);
   pub.calendars = pub.calendars.concat(voiceCalendars(cfg).map((c) => ({ ...c, connected: true, hidden: true })));
   return {
@@ -123,7 +125,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     weather: wx, meals: mealsForDates(meals, dates),
     chores: chores.map((c) => ({ ...c, when: describe(c) })),
     choreDays: choresFor(chores, dates),
-    done,
+    done, streaks,
   };
 }
 
@@ -162,7 +164,7 @@ async function api(request, env, url) {
     const cur = (await env.FAMDASH.get(key, 'json')) || {};
     if (done) cur[id] = { by: String(by || ''), at: new Date().toISOString() };
     else delete cur[id];
-    await env.FAMDASH.put(key, JSON.stringify(cur), { expirationTtl: 60 * 86400 });
+    await env.FAMDASH.put(key, JSON.stringify(cur), { expirationTtl: 400 * 86400 });
     return json(cur);
   }
   const av = /^\/api\/photo\/([\w-]+)$/.exec(path);

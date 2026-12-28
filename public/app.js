@@ -6,6 +6,7 @@
   var params = new URLSearchParams(location.search);
   var TV = params.get('tv') === '1';
   var EINK = params.get('eink') === '1';
+  var DEMO = params.get('demo') === '1'; // sample chores and streaks, nothing saved
   if (TV) document.body.classList.add('tv');
   if (EINK) document.body.classList.add('eink');
 
@@ -134,8 +135,9 @@
         var st = choreStats(p.id);
         var pct = st.total ? Math.round(st.done / st.total * 100) : 0;
         return '<button class="who-card pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" data-person="' + esc(p.id) + '" aria-label="' + esc(p.name) + '" title="' + esc(p.name) + '">' + avatar(p) +
-          '<span class="wc"><span class="wl"><span class="wn">' + esc(p.name) + '</span><span class="wcount">' + (st.total ? st.done + '/' + st.total : '') + '</span></span>' +
-          '<span class="bar"><span style="width:' + pct + '%"></span></span></span></button>';
+          '<span class="wc"><span class="wl"><span class="wn">' + esc(p.name) + '</span>' + streakChip(p.id, 15) + '<span class="wcount">' + (st.total ? st.done + '/' + st.total : '') + '</span></span>' +
+          '<span class="bar' + (st.total && st.done === st.total ? ' full' : '') + '"><span style="width:' + pct + '%"></span></span></span>' +
+          (streakOf(p.id).count ? '<span class="sbadge' + (streakOf(p.id).lit ? ' on' : '') + '">' + streakOf(p.id).count + '</span>' : '') + '</button>';
       }).join('');
 
     var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div><b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div></div>' : '';
@@ -231,7 +233,7 @@
     var key = c.id + (c.people.length > 1 ? ':' + pid : '');
     var isDone = !!doneMap[key];
     var p = person(pid);
-    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
+    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + (isDone && state.justChecked === key + '@' + date ? ' pop' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
   }
 
   function choresPanel() {
@@ -239,11 +241,13 @@
     var ids = d.choreDays[today] || [];
     var done = d.done[today] || {};
     var people = person(state.person) ? [person(state.person)] : d.people;
-    var html = '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
+    var html = (person(state.person) ? streakHero(person(state.person)) : '') + '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
-      html += '<div class="cgroup"><div class="cwho">' + avatar(p) + esc(p.name) + '</div>';
+      var stp = choreStats(p.id);
+      html += '<div class="cgroup pc-' + esc(p.color) + '"><div class="cwho">' + avatar(p) + '<span class="cname">' + esc(p.name) + '</span>' + streakChip(p.id, 18) + '</div>' +
+        (stp.total ? '<div class="hbar thin' + (stp.done === stp.total ? ' full' : '') + '"><span style="width:' + Math.round(stp.done / stp.total * 100) + '%"></span></div>' : '');
       if (!list.length) html += '<div class="none">Nothing today</div>';
       list.forEach(function (c) { html += choreButton(c, p.id, today, done); });
       html += '</div>';
@@ -321,23 +325,82 @@
     } else if (t.hasAttribute('data-chore')) {
       var id = t.getAttribute('data-chore'), date = t.getAttribute('data-date');
       var doneMap = state.data.done[date] = state.data.done[date] || {};
-      var nowDone = !doneMap[id];
-      if (nowDone) doneMap[id] = { by: t.getAttribute('data-by') }; else delete doneMap[id];
+      var nowDone = !doneMap[id], by = t.getAttribute('data-by');
+      var wasFinished = date === state.data.today && streakOf(by).finished;
+      if (nowDone) doneMap[id] = { by: by }; else delete doneMap[id];
+      state.justChecked = nowDone ? id + '@' + date : null;
+      if (nowDone && date === state.data.today && !wasFinished && streakOf(by).finished) {
+        state.celebrate = { pid: by };
+        setTimeout(function () { state.celebrate = null; }, 2200);
+      }
       renderDashboard();
-      api('/api/done', { method: 'POST', body: { date: date, id: id, done: nowDone, by: t.getAttribute('data-by') } })
-        .then(function (cur) { state.data.done[date] = cur; renderDashboard(); })
+      setTimeout(function () { state.justChecked = null; }, 800);
+      if (DEMO) return;
+      api('/api/done', { method: 'POST', body: { date: date, id: id, done: nowDone, by: by } })
+        .then(function (cur) {
+          var mine = Object.keys(state.data.done[date] || {}).sort().join(), theirs = Object.keys(cur).sort().join();
+          state.data.done[date] = cur;
+          if (mine !== theirs) renderDashboard();
+        })
         .catch(function (err) { alert('That didn\'t save: ' + err.message); load(); });
     }
   });
 
   function load() {
     return api('/api/dashboard').then(function (d) {
+      if (DEMO) demoData(d);
       state.data = d;
       if (state.person !== 'family' && state.person !== 'everyone' && !person(state.person)) state.person = 'family';
       renderDashboard();
     }).catch(function (err) {
       if (!state.data) app.innerHTML = '<div class="page"><h1>famdash</h1><p>Couldn\'t load the dashboard: ' + esc(err.message) + '</p></div>';
     });
+  }
+
+  /* ---------- streaks ---------- */
+  var flameN = 0;
+  // An original layered flame: outer tongue in the person's colour, a lighter middle, a warm core.
+  function flameSvg(size, lit) {
+    var id = 'fl' + (++flameN);
+    return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 40" width="' + size + '" height="' + Math.round(size * 1.25) + '" aria-hidden="true">' +
+      '<defs><linearGradient id="' + id + 'o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fl-a)"/><stop offset="1" style="stop-color:var(--fl-b)"/></linearGradient>' +
+      '<linearGradient id="' + id + 'i" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fl-c)"/><stop offset="1" style="stop-color:var(--fl-d)"/></linearGradient></defs>' +
+      '<g class="fo"><path fill="url(#' + id + 'o)" d="M17 1.5c1.2 6.8 9.5 11 9.5 22.3C26.5 32.2 21.6 38.5 16 38.5S5.5 33.4 5.5 25.8c0-5.6 2.8-9.6 6-12.8-.2 3.6.8 6.4 3 7.6C13.6 13.8 14.4 7 17 1.5z"/></g>' +
+      '<g class="fi"><path fill="url(#' + id + 'i)" d="M16.6 17c.8 4.4 5.6 6.8 5.6 12.6 0 4.6-2.7 7.9-6.2 7.9s-6.2-3.1-6.2-7.2c0-3.3 1.7-5.4 3.6-7 .1 2 .7 3.4 2 4-.6-3.6-.1-7.1 1.2-10.3z"/></g>' +
+      '<ellipse class="fc" cx="16" cy="32.6" rx="3.1" ry="4" fill="#fffaf0"/></svg>';
+  }
+  // Streak right now: days through yesterday, plus today once today's chores are all done.
+  function streakOf(pid) {
+    var st = choreStats(pid), s = (state.data.streaks || {})[pid] || { base: 0, best: 0 };
+    var finished = st.total > 0 && st.done === st.total;
+    var count = s.base + (finished ? 1 : 0);
+    return { count: count, best: Math.max(s.best, count), finished: finished, due: st.total, done: st.done, lit: finished || (st.total === 0 && s.base > 0) };
+  }
+  function streakChip(pid, size) {
+    var k = streakOf(pid);
+    var cel = state.celebrate && state.celebrate.pid === pid ? ' celebrate' : '';
+    return '<span class="streak' + (k.lit ? ' on' : '') + cel + '" title="' + k.count + ' day streak">' + flameSvg(size || 18, k.lit) + '<b>' + k.count + '</b></span>';
+  }
+  function streakHero(p) {
+    var k = streakOf(p.id);
+    var cel = state.celebrate && state.celebrate.pid === p.id ? ' celebrate' : '';
+    var msg = k.due === 0 ? (k.count ? 'No chores today. Your streak is safe.' : 'No chores today.')
+      : k.finished ? 'All done today. Nice work!'
+      : 'Finish ' + (k.due - k.done === 1 ? 'your last chore' : 'your ' + (k.due - k.done) + ' chores') + ' to ' + (k.count ? 'keep your streak going.' : 'start a streak.');
+    var pct = k.due ? Math.round(k.done / k.due * 100) : 0;
+    return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-flame">' + flameSvg(54, k.lit) + '<i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i></div>' +
+      '<div class="hero-txt"><div class="hero-n"><b>' + k.count + '</b> day streak</div><div class="hero-msg">' + esc(msg) + '</div>' +
+      (k.due ? '<div class="hbar' + (k.finished ? ' full' : '') + '"><span style="width:' + pct + '%"></span></div><div class="hero-sub">' + k.done + ' of ' + k.due + ' done today' + (k.best > k.count ? ' · best ' + k.best : '') + '</div>' : (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '')) +
+      '</div></div>';
+  }
+
+  function demoData(d) {
+    var ps = d.people, t = d.today, mk = function (id, title, pi) { return { id: id, title: title, people: [ps[pi].id], freq: 'daily', start: t, points: 1 }; };
+    d.chores = [mk('d1', 'Make bed', 2), mk('d2', 'Feed the dog', 2), mk('d3', 'Unload dishwasher', 3), mk('d4', 'Homework', 3), mk('d5', 'Water plants', 1), mk('d6', 'Laundry', 0)];
+    d.dates.forEach(function (x) { d.choreDays[x] = d.chores.map(function (c) { return c.id; }); });
+    d.done = {}; d.dates.forEach(function (x) { d.done[x] = {}; });
+    d.done[t] = { d1: {}, d3: {}, d4: {}, d5: {} };
+    d.streaks = {}; d.streaks[ps[0].id] = { base: 3, best: 9 }; d.streaks[ps[1].id] = { base: 11, best: 11 }; d.streaks[ps[2].id] = { base: 6, best: 14 }; d.streaks[ps[3].id] = { base: 0, best: 2 };
   }
 
   /* ---------- photo mode ---------- */

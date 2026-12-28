@@ -65,7 +65,11 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
     const list = data.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
     const n = list.filter((c) => doneToday[keyFor(c, p.id)]).length;
     const pct = list.length ? Math.round((n / list.length) * 100) : 0;
-    return `<div class="pcard${person === p.id ? ' on' : ''}">${avatar(p, 46, key)}<div class="pcw"><div class="pcl"><b>${esc(p.name)}</b><span>${list.length ? `${n}/${list.length}` : ''}</span></div>
+    const sk = (data.streaks || {})[p.id] || { base: 0 };
+    const streak = sk.base + (list.length && n === list.length ? 1 : 0);
+    const lit = (list.length && n === list.length) || (!list.length && sk.base > 0);
+    const flame = `<svg class="fl" viewBox="0 0 32 40" width="18" height="22"><path d="M17 1.5c1.2 6.8 9.5 11 9.5 22.3C26.5 32.2 21.6 38.5 16 38.5S5.5 33.4 5.5 25.8c0-5.6 2.8-9.6 6-12.8-.2 3.6.8 6.4 3 7.6C13.6 13.8 14.4 7 17 1.5z" fill="${lit ? fillOf(p.color) : '#fff'}" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M16.6 17c.8 4.4 5.6 6.8 5.6 12.6 0 4.6-2.7 7.9-6.2 7.9s-6.2-3.1-6.2-7.2c0-3.3 1.7-5.4 3.6-7 .1 2 .7 3.4 2 4-.6-3.6-.1-7.1 1.2-10.3z" fill="${lit ? INK.yellow : '#fff'}" stroke="#000" stroke-width="1.5"/></svg>`;
+    return `<div class="pcard${person === p.id ? ' on' : ''}">${avatar(p, 46, key)}<div class="pcw"><div class="pcl"><b>${esc(p.name)}</b><span class="stk">${streak ? flame + streak : ''}</span><span>${list.length ? `${n}/${list.length}` : ''}</span></div>
       <div class="pbar"><i style="width:${pct}%;background:${fillOf(p.color)}"></i></div></div></div>`;
   }).join('');
 
@@ -125,6 +129,7 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nun
 .pcw{flex:1}
 .pcl{display:flex;justify-content:space-between;font-size:21px}
 .pcl span{font-weight:800}
+.stk{display:inline-flex;align-items:center;gap:2px;margin-left:auto;margin-right:8px;font-weight:900}
 .pbar{height:10px;border:2.5px solid currentColor;border-radius:99px;margin-top:5px;overflow:hidden}
 .pbar i{display:block;height:100%}
 .av{flex:none;display:inline-grid;place-items:center;border-radius:50%;font-weight:900;border:3px solid #000;object-fit:cover}
