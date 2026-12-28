@@ -221,7 +221,7 @@
 
     app.className = '';
     app.innerHTML = '<div class="wrap">' +
-      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1><span class="time">' + esc(nowTime) + '</span></div>' + now +
+      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1><span class="time">' + esc(nowTime) + '</span></div>' + tripChip() + now +
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear" href="/settings" aria-label="Settings">⚙︎</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
@@ -375,6 +375,23 @@
       '<g class="fi"><path fill="url(#' + id + 'i)" d="M16.6 17c.8 4.4 5.6 6.8 5.6 12.6 0 4.6-2.7 7.9-6.2 7.9s-6.2-3.1-6.2-7.2c0-3.3 1.7-5.4 3.6-7 .1 2 .7 3.4 2 4-.6-3.6-.1-7.1 1.2-10.3z"/></g>' +
       '<ellipse class="fc" cx="16" cy="32.6" rx="3.1" ry="4" fill="#fffaf0"/></svg>';
   }
+  var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
+  function tripText(t) {
+    if (!t) return '';
+    if (t.phase === 'during') return t.days === 0 ? t.name + ' starts today' : 'Enjoy ' + t.name + '!';
+    return t.name + (t.days === 1 ? ' tomorrow' : ' in ' + t.days + ' days');
+  }
+  function packText(t) {
+    if (!t || t.phase !== 'pack') return '';
+    var lead = t.days === 7 ? '1 week to go' : t.days === 1 ? '1 day to go' : t.days + ' days to go';
+    return lead + ': start laundry and packing';
+  }
+  function tripChip() {
+    var t = state.data.trip;
+    if (!t) return '';
+    return '<div class="trip' + (t.phase === 'pack' ? ' pack' : '') + (t.phase === 'during' ? ' during' : '') + '">' + SUITCASE + '<span><b>' + esc(tripText(t)) + '</b>' +
+      (t.phase === 'pack' ? '<small>' + esc(packText(t)) + '</small>' : '') + '</span></div>';
+  }
   var SHIELD = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z"/></svg>'; // Phosphor shield-fill, MIT
   var CROWN = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z"/></svg>'; // Phosphor crown-simple-fill, MIT
   function shieldsHtml(n, big) {
@@ -492,6 +509,7 @@
     d.bonus = [{ id: 'b1', title: 'Wash the car', people: [], freq: 'bonus' }, { id: 'b2', title: 'Clean out the garage', people: [], freq: 'bonus' }, { id: 'b3', title: 'Pull weeds', people: [], freq: 'bonus', again: true }];
     d.bonusToday = [];
     d.prizes = {}; d.prizes[t.slice(0, 7)] = 'Picks Friday movie night';
+    d.trip = { name: 'Spring break', start: addDays(t, 6), end: addDays(t, 12), days: 6, phase: 'pack', packDays: 7 };
   }
 
   /* ---------- photo mode ---------- */
@@ -510,6 +528,7 @@
   function startPhotos(asked) {
     if (photo.on || EINK) return;
     var cfgPhotos = state.data && state.data.photos;
+    if (DEMO && (!cfgPhotos || !cfgPhotos.album)) { photo.list = [{ u: '' }]; photo.order = photo.list; photo.i = 0; showPhotoMode(); return; }
     if (!cfgPhotos || !cfgPhotos.album) {
       if (asked) openSheet('<h2>Photo mode</h2><p>Paste a shared Google Photos album link in <a href="/settings">Settings</a> first, then this button shows its photos.</p>');
       return;
@@ -548,6 +567,7 @@
     photo.i++;
     if (photo.i % photo.order.length === 0) shuffle(photo.order);
     var imgs = photo.el.querySelectorAll('.pm-img'), bg = photo.el.querySelector('.pm-bg');
+    if (!p.u) return;
     var back = imgs[1 - photo.front], url = sizedUrl(p);
     back.onload = function () {
       back.classList.add('show');
@@ -578,7 +598,7 @@
     var wx = n ? '<div class="pm-wx">' + (n.svg || '') + '<span><b>' + n.temp + '°</b> ' + esc(n.text) + (w && w.high != null ? ' · high ' + w.high + '°' : '') + '</span></div>' : '';
     function evLine(e) {
       var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
-      return '<li><span class="pm-dot pc-' + esc(c) + '"></span><span class="pm-t">' + (e.allDay ? 'All day' : esc(fmtTime(e.start, tz))) + '</span>' + esc(e.title) + '</li>';
+      return '<li><span class="pm-dot pc-' + esc(c) + '"></span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '<span class="pm-et">' + esc(e.title) + '</span></li>';
     }
     function dayEvents(date, onlyAhead) {
       return d.events.filter(function (e) {
@@ -586,14 +606,20 @@
         return !onlyAhead || e.allDay || new Date(e.end).getTime() > nowMs;
       }).sort(function (a, b) { return (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || (a.start < b.start ? -1 : 1); });
     }
-    var tEv = dayEvents(today, true), mEv = dayEvents(tomorrow, false);
-    var meal = d.meals.byDate ? d.meals.byDate[today] : null;
+    var wxBy = {};
+    (d.weather.days || []).forEach(function (x) { wxBy[x.date] = x; });
+    var days = d.dates.slice(0, 7).map(function (date, i) {
+      var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
+      return '<div class="pm-day' + (i === 0 ? ' today' : '') + '"><div class="pm-dh"><b>' + (i === 0 ? 'Today' : DAY[dowOf(date)]) + '</b>' +
+        (w2 ? '<span class="pm-dwx">' + (w2.svg || '') + (w2.high != null ? w2.high + '°' : '') + '</span>' : '') + '</div>' +
+        '<ul>' + evs.slice(0, 2).map(evLine).join('') + (evs.length > 2 ? '<li class="pm-more">+' + (evs.length - 2) + ' more</li>' : '') + '</ul>' +
+        (meal ? '<div class="pm-meal">' + esc(meal.title) + '</div>' : '') + '</div>';
+    }).join('');
+    var t = d.trip;
     photo.el.querySelector('.pm-info').innerHTML =
-      '<div class="pm-col pm-now"><div class="pm-time">' + esc(nowTime) + '</div><div class="pm-date">' + esc(dateLine) + '</div>' + wx + '</div>' +
-      '<div class="pm-col"><h3>Today</h3><ul>' + (tEv.slice(0, 4).map(evLine).join('') || '<li class="pm-none">Nothing else today</li>') + '</ul>' +
-      (tEv.length > 4 ? '<div class="pm-more">and ' + (tEv.length - 4) + ' more</div>' : '') + '</div>' +
-      '<div class="pm-col"><h3>Tomorrow</h3><ul>' + (mEv.slice(0, 3).map(evLine).join('') || '<li class="pm-none">Nothing planned</li>') + '</ul>' +
-      (meal ? '<h3 class="pm-dinner-h">Dinner tonight</h3><div class="pm-dinner">' + esc(meal.title) + '</div>' : '') + '</div>';
+      '<div class="pm-top"><div class="pm-time">' + esc(nowTime) + '</div><div class="pm-date">' + esc(dateLine) + '</div>' + wx +
+      (t ? '<div class="pm-trip' + (t.phase === 'pack' ? ' pack' : '') + '">' + SUITCASE + '<span>' + esc(tripText(t)) + (t.phase === 'pack' ? ' · ' + esc(packText(t)) : '') + '</span></div>' : '') + '</div>' +
+      '<div class="pm-week">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
     window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
@@ -742,6 +768,24 @@
         '<button type="button" class="pill' + (c.people.indexOf('all') >= 0 ? ' on' : '') + '" data-cp="' + i + ':all">Everyone</button>' +
         cfg.people.map(function (p) { return '<button type="button" class="pill' + (c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
     });
+    cfg.trips = cfg.trips || [];
+    cfg.tripOverrides = cfg.tripOverrides || {};
+    html += '<h2 style="margin:20px 0 0">Trips</h2><div class="hint">famdash finds trips in your calendars from hotel stays, flights and trip events, and counts down to the next one. Bookings that run into each other count as one trip. Rename or hide one here, or add a trip it missed.</div>' +
+      '<div id="foundTrips"><div class="hint">Looking through your calendars…</div></div>';
+    cfg.trips.forEach(function (t, i) {
+      html += '<div class="triprow"><input type="text" data-tname="' + i + '" maxlength="40" placeholder="Where to?" value="' + esc(t.name) + '">' +
+        '<label class="mini">Leave<input type="date" data-tstart="' + i + '" value="' + esc(t.start) + '"></label>' +
+        '<label class="mini">Back<input type="date" data-tend="' + i + '" value="' + esc(t.end || '') + '"></label>' +
+        '<button type="button" class="undo" data-tdel="' + i + '" aria-label="Remove trip">×</button></div>';
+    });
+    html += '<div class="actions" style="margin-top:8px"><button type="button" class="btn ghost" id="addTrip">Add a trip by hand</button></div>' +
+      '<label>Packing heads-up</label><select id="packDays">' + [0, 3, 5, 7, 10, 14].map(function (n) {
+        return '<option value="' + n + '"' + ((cfg.packDays == null ? 7 : cfg.packDays) === n ? ' selected' : '') + '>' + (n === 0 ? 'Off' : n === 7 ? '1 week before' : n === 14 ? '2 weeks before' : n + ' days before') + '</option>';
+      }).join('') + '</select>';
+    var fr = cfg.frame || { orient: 'portrait', mode: 'calendar' };
+    html += '<h2 style="margin:20px 0 0">E-ink frame</h2><div class="hint">How the wall frame\'s picture is laid out. Photo shows a photo from the album with today and tomorrow underneath.</div>' +
+      '<label>Hung</label><div class="pills"><button type="button" class="pill' + (fr.orient !== 'landscape' ? ' on' : '') + '" data-forient="portrait">Portrait (tall)</button><button type="button" class="pill' + (fr.orient === 'landscape' ? ' on' : '') + '" data-forient="landscape">Landscape (wide)</button></div>' +
+      '<label>Shows</label><div class="pills"><button type="button" class="pill' + (fr.mode !== 'photo' ? ' on' : '') + '" data-fmode="calendar">Calendar</button><button type="button" class="pill' + (fr.mode === 'photo' ? ' on' : '') + '" data-fmode="photo">Photo with today and tomorrow</button></div>';
     var ym = todayStr().slice(0, 7);
     html += '<h2 style="margin:20px 0 0">Monthly race</h2><div class="hint">Whoever builds the longest chore streak this month wins. Set the prize for ' + MONTH[Number(ym.slice(5, 7)) - 1] + ' here.</div>' +
       '<label>' + MONTH[Number(ym.slice(5, 7)) - 1] + '\'s prize</label><input type="text" id="prize" maxlength="80" placeholder="Picks Friday dinner" value="' + esc((cfg.prizes || {})[ym] || '') + '">';
@@ -777,6 +821,26 @@
           .catch(function (err) { alert(err.message); });
       };
     });
+    app.querySelectorAll('[data-forient]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frame = cfg.frame || {}; cfg.frame.orient = b.getAttribute('data-forient'); drawSettings(cfg); }; });
+    app.querySelectorAll('[data-fmode]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frame = cfg.frame || {}; cfg.frame.mode = b.getAttribute('data-fmode'); drawSettings(cfg); }; });
+    document.getElementById('addTrip').onclick = function () { readInputs(cfg); cfg.trips.push({ name: '', start: '', end: '' }); drawSettings(cfg); };
+    app.querySelectorAll('[data-tdel]').forEach(function (b) {
+      b.onclick = function () { readInputs(cfg); cfg.trips.splice(Number(b.getAttribute('data-tdel')), 1); drawSettings(cfg); };
+    });
+    api('/api/trips').then(function (r) {
+      var box = document.getElementById('foundTrips');
+      if (!box) return;
+      var list = r.trips || [];
+      if (!list.length) { box.innerHTML = '<div class="hint">No trips found in your calendars in the next 6 months.</div>'; return; }
+      box.innerHTML = list.map(function (t) {
+        var o = cfg.tripOverrides[t.key] || {};
+        var when = new Date(t.start + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) +
+          (t.end ? ' to ' + new Date(t.end + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) : '');
+        return '<div class="triprow found' + (o.hidden ? ' hid' : '') + '"><input type="text" data-oname="' + esc(t.key) + '" maxlength="40" placeholder="' + esc(t.autoName) + '" value="' + esc(o.name || '') + '">' +
+          '<span class="tw">' + esc(when) + (t.bookings > 1 ? ' · ' + t.bookings + ' bookings' : '') + '</span>' +
+          '<label class="check" style="margin:0 0 8px"><input type="checkbox" data-ohide="' + esc(t.key) + '"' + (o.hidden ? ' checked' : '') + '> Hide</label></div>';
+      }).join('');
+    }).catch(function () { var box = document.getElementById('foundTrips'); if (box) box.innerHTML = ''; });
     document.getElementById('save').onclick = function () {
       readInputs(cfg);
       api('/api/settings', { method: 'POST', body: cfg }).then(function (next) { drawSettings(next); alert('Saved'); })
@@ -785,6 +849,15 @@
   }
   function readInputs(cfg) {
     var fn = document.getElementById('familyName'); if (fn) cfg.familyName = fn.value;
+    app.querySelectorAll('[data-tname]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tname'))]; if (t) t.name = i.value; });
+    app.querySelectorAll('[data-tstart]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tstart'))]; if (t) t.start = i.value; });
+    app.querySelectorAll('[data-tend]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tend'))]; if (t) t.end = i.value; });
+    var pd = document.getElementById('packDays'); if (pd) cfg.packDays = Number(pd.value);
+    cfg.tripOverrides = cfg.tripOverrides || {};
+    app.querySelectorAll('[data-oname]').forEach(function (i) {
+      var k = i.getAttribute('data-oname'), h = app.querySelector('[data-ohide="' + k + '"]');
+      cfg.tripOverrides[k] = { name: i.value.trim(), hidden: !!(h && h.checked) };
+    });
     var pz = document.getElementById('prize');
     if (pz) { cfg.prize = pz.value; cfg.prizeMonth = todayStr().slice(0, 7); cfg.prizes = cfg.prizes || {}; cfg.prizes[cfg.prizeMonth] = pz.value; }
     var al = document.getElementById('album'), ps = document.getElementById('photoSecs');

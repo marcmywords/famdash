@@ -50,7 +50,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
   const d = filterForPerson(data, person);
   const who = data.people.find((p) => p.id === person);
   const W = portrait ? 1200 : 1600, H = portrait ? 1600 : 1200;
-  const days = portrait ? d.dates.slice(0, 4) : d.dates.slice(0, 7);
+  const days = portrait ? d.dates.slice(0, 5) : d.dates.slice(0, 7);
   const wx = Object.fromEntries((d.weather.days || []).map((w) => [w.date, w]));
   const today = d.today;
   const dt = new Date(`${today}T12:00:00Z`);
@@ -78,7 +78,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
       .sort((a, b) => (a.allDay === b.allDay ? (a.start < b.start ? -1 : 1) : a.allDay ? -1 : 1));
     const w = wx[date];
     const meal = d.meals.byDate?.[date];
-    const max = portrait ? 8 : 7;
+    const max = portrait ? 6 : 7;
     const items = evs.slice(0, max).map((e) => {
       const ps = peopleForEvent(e, d.calendars, d.people);
       const color = ps.length === 1 ? ps[0].color : null;
@@ -88,10 +88,10 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
     }).join('');
     const more = evs.length > max ? `<li class="more">+${evs.length - max} more</li>` : '';
     const n = Number(date.slice(8));
-    return `<section class="day${date === today ? ' today' : ''}">
+    return `<section class="day${date === today ? ' today' : ''}"><div class="dl">
       <header><span class="dn">${DAY[dow(date)]}</span><span class="num${date === today ? ' tnum' : ''}">${n}</span>
       ${w ? `<span class="wx">${weatherSvg(w.icon, 34)}<b>${w.high ?? '–'}°</b><small>${w.low ?? '–'}°</small></span>` : ''}</header>
-      <div class="meal${meal ? '' : ' nomeal'}"><span>${meal ? esc(meal.title) : 'No dinner planned'}</span></div>
+      <div class="meal${meal ? '' : ' nomeal'}"><span>${meal ? esc(meal.title) : 'No dinner planned'}</span></div></div>
       <ul>${items || '<li class="none">Nothing planned</li>'}${more}</ul>
     </section>`;
   };
@@ -119,6 +119,10 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nun
 .top{display:flex;align-items:center;gap:24px}
 .top h1{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:52px;letter-spacing:-.5px;line-height:1}
 .top .date{font-family:"Fraunces",Georgia,serif;font-size:30px;font-weight:500;margin-top:6px}
+.trip{margin-left:auto;border:3px solid #000;border-radius:20px;padding:8px 18px;font-size:24px;line-height:1.15}
+.trip small{display:block;font-size:17px;font-weight:800}
+.trip.pack{background:#ffd400}
+.trip+.now{margin-left:0}
 .view{display:inline-block;margin-left:12px;font-family:"Nunito";font-size:18px;font-weight:800;border:3px solid #000;border-radius:999px;padding:2px 14px;vertical-align:4px}
 .now{margin-left:auto;display:flex;align-items:center;gap:10px}
 .now b{font-size:54px;font-weight:900;line-height:1}
@@ -136,10 +140,12 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nun
 .grid{flex:1;display:grid;grid-template-${portrait ? 'rows' : 'columns'}:repeat(${days.length},minmax(0,1fr));gap:12px;min-height:0}
 .day{border:3px solid #000;border-radius:24px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;min-${portrait ? 'height' : 'width'}:0}
 .day header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dl{display:${portrait ? 'flex;flex-direction:column;gap:8px' : 'contents'}}
+${portrait ? '.day{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}.day ul{display:grid;grid-template-columns:1fr 1fr;gap:8px}.day ul .ev{width:auto}' : ''}
 .dn{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:600}
 .num{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:500}
 .tnum{background:#e00000;color:#fff;font-family:"Nunito";font-weight:900;font-size:22px;width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center}
-.wx{${portrait ? 'margin-left:auto;' : 'width:100%;'}display:flex;align-items:center;gap:2px;font-size:19px}
+.wx{${portrait ? 'width:100%;' : 'width:100%;'}display:flex;align-items:center;gap:2px;font-size:19px}
 .wx small{font-size:17px;margin-left:3px}
 .meal{background:#ffd400;border-radius:16px;padding:6px 12px;font-size:${portrait ? 21 : 17}px;font-weight:900;line-height:1.2}
 .meal span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -163,6 +169,7 @@ html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nun
 </style></head><body><div class="wrap">
 <div class="top"><div><h1>${esc(data.familyName || 'Our Family')}<span class="view">${viewLabel}</span></h1>
 <div class="date">${LONGDAY[dt.getUTCDay()]}, ${MONTH[dt.getUTCMonth()]} ${dt.getUTCDate()}</div></div>
+${data.trip ? `<div class="trip${data.trip.phase === 'pack' ? ' pack' : ''}"><b>${esc(data.trip.phase === 'during' ? (data.trip.days === 0 ? `${data.trip.name} starts today` : `Enjoy ${data.trip.name}!`) : `${data.trip.name} ${data.trip.days === 1 ? 'tomorrow' : `in ${data.trip.days} days`}`)}</b>${data.trip.phase === 'pack' ? `<small>${data.trip.days === 7 ? '1 week' : `${data.trip.days} day${data.trip.days === 1 ? '' : 's'}`} to go: start laundry and packing</small>` : ''}</div>` : ''}
 ${d.weather.now ? `<div class="now">${weatherSvg(d.weather.now.icon, 84)}<div><b>${d.weather.now.temp}°</b><small>${esc(d.weather.now.text)}</small></div></div>` : ''}</div>
 <div class="people">${peopleCards}</div>
 <div class="grid">${days.map(dayBlock).join('')}</div>
@@ -171,11 +178,82 @@ ${d.weather.now ? `<div class="now">${weatherSvg(d.weather.now.icon, 84)}<div><b
 </div></body></html>`;
 }
 
-export async function renderFrame(env, url, dashboardData) {
+// Photo mode for the e-ink frame: a full photo with a white band of today and tomorrow.
+export function photoFrameHtml(data, photo, { portrait = false } = {}) {
+  const tz = data.tz;
+  const d = filterForPerson(data, 'family');
+  const W = portrait ? 1200 : 1600, H = portrait ? 1600 : 1200;
+  const wx = Object.fromEntries((data.weather.days || []).map((w) => [w.date, w]));
+  const fillOf = (color) => INK[color] || '#000';
+  const dt = new Date(`${data.today}T12:00:00Z`);
+  const t = data.trip;
+  const tripTxt = t ? (t.phase === 'during' ? (t.days === 0 ? `${t.name} starts today` : `Enjoy ${t.name}!`) : `${t.name} ${t.days === 1 ? 'tomorrow' : `in ${t.days} days`}`) : '';
+  const day = (date, label) => {
+    const w = wx[date];
+    const evs = d.events.filter((e) => e.startDate <= date && e.endDate >= date)
+      .sort((a, b) => (a.allDay === b.allDay ? (a.start < b.start ? -1 : 1) : a.allDay ? -1 : 1));
+    const meal = data.meals?.byDate?.[date];
+    return `<div class="pd"><div class="pdh"><b>${label}</b>${w ? `<span>${weatherSvg(w.icon, 40)}<b>${w.high ?? '–'}°</b> ${w.low ?? '–'}°</span>` : ''}</div>
+      <ul>${evs.slice(0, 3).map((e) => {
+        const ps = peopleForEvent(e, data.calendars, data.people);
+        const c = ps.length === 1 ? fillOf(ps[0].color) : '#000';
+        return `<li><i style="background:${c}"></i>${e.allDay ? '' : `<em>${esc(timeLabel(e.start, tz))}</em>`}${esc(e.title)}</li>`;
+      }).join('') || '<li class="none">Nothing planned</li>'}${evs.length > 3 ? `<li class="none">+${evs.length - 3} more</li>` : ''}</ul>
+      ${meal ? `<div class="pm">Dinner: ${esc(meal.title)}</div>` : ''}</div>`;
+  };
+  return `<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#fff;color:#000;font-family:"Nunito",sans-serif}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.band{position:absolute;left:24px;right:24px;bottom:24px;background:#fff;border:3px solid #000;border-radius:28px;padding:20px 26px}
+.bt{display:flex;align-items:center;gap:18px;margin-bottom:12px}
+.bt h1{margin:0;font-family:"Fraunces",serif;font-weight:600;font-size:40px}
+.bt .now{display:flex;align-items:center;gap:6px;font-size:26px;font-weight:800}
+.trip{margin-left:auto;border:3px solid #000;border-radius:999px;padding:4px 16px;font-size:22px;font-weight:900}
+.trip.pack{background:#ffd400}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.pdh{display:flex;align-items:center;justify-content:space-between;font-size:26px;border-bottom:3px solid #000;padding-bottom:6px;margin-bottom:6px}
+.pdh span{display:flex;align-items:center;gap:6px;font-size:22px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;margin:5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+li i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #000}
+li em{font-style:normal;font-weight:700}
+li.none{font-weight:700}
+.pm{font-size:19px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+${photo ? `<img class="ph" src="${esc(photo)}" alt="">` : ''}
+<div class="band"><div class="bt"><h1>${LONGDAY[dt.getUTCDay()]}, ${MONTH[dt.getUTCMonth()]} ${dt.getUTCDate()}</h1>
+${data.weather.now ? `<span class="now">${weatherSvg(data.weather.now.icon, 44)}${data.weather.now.temp}°</span>` : ''}
+${t ? `<span class="trip${t.phase === 'pack' ? ' pack' : ''}">${esc(tripTxt)}${t.phase === 'pack' ? ' · time to pack' : ''}</span>` : ''}</div>
+<div class="days">${day(data.today, 'Today')}${day(data.dates[1], 'Tomorrow')}</div></div>
+</body></html>`;
+}
+
+async function frameChoice(env, url) {
+  const cfg = (await env.FAMDASH.get('config', 'json')) || {};
+  const f = cfg.frame || {};
+  const o = url.searchParams.get('orient');
+  const portrait = o ? o === 'portrait' : (f.orient || 'portrait') === 'portrait';
+  const pm = url.searchParams.get('photo');
+  const photo = pm ? pm === '1' : f.mode === 'photo' && Boolean(cfg.photos && cfg.photos.album);
+  return { portrait, photo };
+}
+
+export async function renderFrame(env, url, dashboardData, albumPhotos) {
   const data = await dashboardData(env, { days: 7 });
+  const choice = await frameChoice(env, url);
+  if (choice.photo) {
+    const portrait = choice.portrait;
+    const list = albumPhotos ? await albumPhotos().catch(() => []) : [];
+    const every = Math.min(3600, Math.max(60, Number(url.searchParams.get('maxAge')) || 600));
+    const pick = list.length ? list[Math.floor(Date.now() / (every * 1000)) % list.length] : null;
+    const photo = pick ? `${pick.u}=w${portrait ? 1200 : 1600}-h${portrait ? 1600 : 1200}-c` : '';
+    return new Response(photoFrameHtml(data, photo, { portrait }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   const html = frameHtml(data, {
     person: url.searchParams.get('p') || '',
-    portrait: url.searchParams.get('orient') === 'portrait',
+    portrait: choice.portrait,
     key: url.searchParams.get('key') || '',
   });
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
@@ -184,8 +262,8 @@ export async function renderFrame(env, url, dashboardData) {
 export async function renderFramePng(env, url, key, ctx) {
   if (!env.BROWSER) return new Response('Picture rendering is not set up (no BROWSER binding).', { status: 501 });
   const person = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '');
-  const portrait = url.searchParams.get('orient') === 'portrait';
-  const cacheKey = `framepng:${person || 'family'}:${portrait ? 'p' : 'l'}`;
+  const { portrait, photo: photoMode } = await frameChoice(env, url);
+  const cacheKey = `framepng:${photoMode ? 'photo' : person || 'family'}:${portrait ? 'p' : 'l'}`;
   const maxAge = Math.min(3600, Math.max(60, Number(url.searchParams.get('maxAge')) || 600));
   const { value, metadata } = await env.FAMDASH.getWithMetadata(cacheKey, 'arrayBuffer');
   if (value && metadata && Date.now() - metadata.at < maxAge * 1000) {
@@ -198,7 +276,9 @@ export async function renderFramePng(env, url, key, ctx) {
     await page.setViewport({ width: portrait ? 1200 : 1600, height: portrait ? 1600 : 1200, deviceScaleFactor: 1 });
     const target = new URL('/frame', url.origin);
     if (person) target.searchParams.set('p', person);
-    if (portrait) target.searchParams.set('orient', 'portrait');
+    target.searchParams.set('orient', portrait ? 'portrait' : 'landscape');
+    target.searchParams.set('photo', photoMode ? '1' : '0');
+    if (photoMode) { target.searchParams.set('maxAge', String(maxAge)); }
     target.searchParams.set('key', key);
     await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 25000 });
     await page.evaluate(() => document.fonts.ready);

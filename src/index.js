@@ -12,6 +12,7 @@ import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { getAlbum } from './photos.js';
 import { getStreaks, MAX_SHIELDS } from './streaks.js';
+import { nextTrip, detectTrips, allTrips } from './trips.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -77,7 +78,7 @@ const LOCKED = `<!doctype html><meta name=viewport content="width=device-width,i
 async function calendarEvents(env, cfg, tz, fromDate, toDate) {
   const results = await Promise.all(cfg.calendars.filter((c) => c.url).map(async (c) => {
     try {
-      const evs = await cached(env, `cal:${c.id}:${fromDate}:${c.url.length}`, 900, async () => {
+      const evs = await cached(env, `cal:${c.id}:${fromDate}:${toDate}:${c.url.length}`, 900, async () => {
         const res = await fetch(c.url, { cf: { cacheTtl: 300 } });
         if (!res.ok) throw new Error(`Google Calendar answered ${res.status} for ${c.name}`);
         return { events: eventsInWindow(await res.text(), { tz, fromDate, toDate, calendarId: c.id }) };
@@ -94,6 +95,26 @@ async function calendarEvents(env, cfg, tz, fromDate, toDate) {
       error: /\b(403|404)\b/.test(r.error) ? 'Google refused the address. Use the calendar\'s Secret address in iCal format.' : r.error,
     })),
   };
+}
+
+function albumCached(env, album) {
+  let h = 0;
+  for (const ch of album) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return cached(env, `photos:${(h >>> 0).toString(36)}`, 3600, () => getAlbum(album).then((list) => ({ list })));
+}
+async function albumList(env) {
+  const cfg = await loadConfig(env);
+  if (!(cfg.photos && cfg.photos.album)) return [];
+  return (await albumCached(env, cfg.photos.album)).list || [];
+}
+
+// Trips found in the calendars over the next 6 months, kept for 6 hours.
+async function foundTrips(env, cfg, tz, today) {
+  const sig = cfg.calendars.map((c) => `${c.id}:${(c.url || '').length}`).join(',');
+  return cached(env, `trips:${today}:${sig}`, 6 * 3600, async () => {
+    const cal = await calendarEvents(env, cfg, tz, today, addDays(today, 180));
+    return { list: detectTrips(cal.events) };
+  }).then((r) => r.list || []);
 }
 
 export async function dashboardData(env, { days = 7 } = {}) {
@@ -116,6 +137,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
   };
   const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
+  const found = await foundTrips(env, cfg, tz, today).catch(() => []);
   const bonusLog = (await env.FAMDASH.get('bonuslog', 'json')) || [];
   const bonusDoneIds = new Set(bonusLog.map((e) => e.choreId));
   const pub = publicConfig(cfg);
@@ -128,6 +150,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     chores: chores.map((c) => ({ ...c, when: describe(c) })),
     choreDays: choresFor(chores, dates),
     done, streaks, maxShields: MAX_SHIELDS,
+    trip: nextTrip(allTrips(found, cfg.trips, cfg.tripOverrides), today, cfg.packDays ?? 7),
     bonus: chores.filter((c) => c.freq === 'bonus' && (c.again || !bonusDoneIds.has(c.id))),
     bonusToday: bonusLog.filter((e) => e.date === today),
   };
@@ -214,16 +237,20 @@ async function api(request, env, url) {
   }
   if (path === '/api/photos' && request.method === 'GET') {
     const cfg = await loadConfig(env);
-    const album = cfg.photos && cfg.photos.album;
-    if (!album) return json({ photos: [], album: false });
-    let h = 0;
-    for (const ch of album) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    if (!(cfg.photos && cfg.photos.album)) return json({ photos: [], album: false });
     try {
-      const got = await cached(env, `photos:${(h >>> 0).toString(36)}`, 3600, () => getAlbum(album).then((list) => ({ list })));
+      const got = await albumCached(env, cfg.photos.album);
       return json({ photos: got.list || [], album: true, error: got.error });
     } catch (e) {
       return json({ photos: [], album: true, error: String(e.message || e) });
     }
+  }
+  if (path === '/api/trips' && request.method === 'GET') {
+    const cfg = await loadConfig(env);
+    const tz = env.TZ || 'America/Los_Angeles';
+    const today = todayIn(tz);
+    const found = await foundTrips(env, cfg, tz, today);
+    return json({ trips: allTrips(found, [], cfg.tripOverrides).filter((t) => (t.end || t.start) >= today) });
   }
   if (path === '/api/settings' && request.method === 'GET') {
     return json(publicConfig(await loadConfig(env)));
@@ -302,7 +329,7 @@ export default {
     try {
       if (path.startsWith('/api/')) return await api(request, env, url);
       if (path === '/icon-preview') return new Response(iconPreview, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      if (path === '/frame') return await renderFrame(env, url, dashboardData);
+      if (path === '/frame') return await renderFrame(env, url, dashboardData, () => albumList(env));
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {
         return new Response(APP_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });

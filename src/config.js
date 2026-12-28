@@ -16,6 +16,7 @@ export const DEFAULT_CONFIG = {
 };
 
 import { cleanAlbumUrl } from './photos.js';
+import { cleanTrips, cleanOverrides } from './trips.js';
 
 export const PHOTO_SECONDS = [15, 30, 60, 120, 300];
 
@@ -35,6 +36,10 @@ export function publicConfig(cfg) {
     people: cfg.people,
     calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
     prizes: cfg.prizes || {},
+    frame: { orient: (cfg.frame && cfg.frame.orient) || 'portrait', mode: (cfg.frame && cfg.frame.mode) || 'calendar' },
+    trips: cfg.trips || [],
+    tripOverrides: cfg.tripOverrides || {},
+    packDays: cfg.packDays ?? 7,
     photos: { album: (cfg.photos && cfg.photos.album) || '', seconds: (cfg.photos && cfg.photos.seconds) || 60 },
   };
 }
@@ -75,6 +80,12 @@ export function mergeSettings(cfg, input) {
     const prizes = { ...(cfg.prizes || {}), [input.prizeMonth]: input.prize.trim().slice(0, 80) };
     next.prizes = Object.fromEntries(Object.entries(prizes).sort().slice(-6));
   }
+  if (input.frame && typeof input.frame === 'object') {
+    next.frame = { orient: input.frame.orient === 'landscape' ? 'landscape' : 'portrait', mode: input.frame.mode === 'photo' ? 'photo' : 'calendar' };
+  }
+  if (Array.isArray(input.trips)) next.trips = cleanTrips(input.trips);
+  if (input.tripOverrides) next.tripOverrides = cleanOverrides(input.tripOverrides);
+  if (input.packDays != null) next.packDays = Math.min(14, Math.max(0, Math.round(Number(input.packDays)) || 0));
   if (input.photos && typeof input.photos === 'object') {
     const secs = Number(input.photos.seconds);
     next.photos = {
