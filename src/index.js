@@ -3,6 +3,12 @@ import appHtml from '../public/app.html';
 import appCss from '../public/app.css';
 import appJs from '../public/app.js';
 import iconSvg from '../public/icon.svg';
+import favicon32 from '../public/icons/favicon-32.png';
+import appleTouch from '../public/icons/apple-touch-icon.png';
+import icon192 from '../public/icons/icon-192.png';
+import icon512 from '../public/icons/icon-512.png';
+import iconMask512 from '../public/icons/icon-maskable-512.png';
+const ICON_PNGS = { '/icons/favicon-32.png': favicon32, '/apple-touch-icon.png': appleTouch, '/icons/apple-touch-icon.png': appleTouch, '/icons/icon-192.png': icon192, '/icons/icon-512.png': icon512, '/icons/icon-maskable-512.png': iconMask512 };
 import iconPreview from '../public/icon-preview.html';
 import { todayIn, addDays, range } from './dates.js';
 import { eventsInWindow } from './ics.js';
@@ -333,11 +339,17 @@ export default {
     if (path === '/app.css') return new Response(appCss, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' } });
     if (path === '/app.js') return new Response(appJs, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' } });
     if (path === '/icon.svg') return new Response(iconSvg, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' } });
+    if (ICON_PNGS[path]) return new Response(ICON_PNGS[path], { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
     if (path === '/manifest.json') {
       return json({
         name: 'famdash', short_name: 'famdash', start_url: '/', display: 'standalone',
         background_color: '#e3eeee', theme_color: '#e3eeee',
-        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
       });
     }
 

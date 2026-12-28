@@ -864,6 +864,20 @@
       else if (card.el.parentNode) card.el.parentNode.removeChild(card.el);
     }).catch(function () {});
   }
+  // Pick up photos added to or removed from the album. The server re-reads the album at most
+  // once an hour; screens that stay open check it every 30 minutes.
+  function refreshAlbum() {
+    if (!photo.list || DEMO) return;
+    api('/api/photos').then(function (r) {
+      if (!r.photos || !r.photos.length) return;
+      var key = function (l) { return l.map(function (x) { return x.u; }).join('|'); };
+      if (key(r.photos) === key(photo.list)) return;
+      photo.list = r.photos;
+      photo.order = shuffle(r.photos.slice()); photo.i = 0;
+      card.order = shuffle(r.photos.slice()); card.i = 0;
+    }).catch(function () {});
+  }
+  if (!EINK && !ART) setInterval(refreshAlbum, 30 * 60 * 1000);
   function startCard() {
     if (card.timer) return;
     card.order = shuffle(photo.list.slice());

@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   // Files in public/ are bundled into the Worker as text.
-  "rules": [{ "type": "Text", "globs": ["**/public/**"], "fallthrough": true }],
+  "rules": [{ "type": "Data", "globs": ["**/public/**/*.png"] }, { "type": "Text", "globs": ["**/public/**"], "fallthrough": true }],
   "kv_namespaces": [
     // Settings, chores, check-offs and short-lived caches.
     { "binding": "FAMDASH", "id": "16faa65c815b45d59c0e2cb0ea80453a" }

@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 const publicAsText = {
   name: 'public-as-text',
   setup(b) {
+    b.onLoad({ filter: /[\\/]public[\\/].*\.png$/ }, async (args) => ({ contents: await readFile(args.path), loader: 'binary' }));
     b.onLoad({ filter: /[\\/]public[\\/]/ }, async (args) => ({ contents: await readFile(args.path, 'utf8'), loader: 'text' }));
   },
 };
