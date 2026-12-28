@@ -699,6 +699,20 @@
     var box = el.parentNode && el.parentNode.getBoundingClientRect ? el.parentNode.getBoundingClientRect() : null;
     var W = box && box.width ? box.width : window.innerWidth, H = box && box.height ? box.height : window.innerHeight, aspect = p.w && p.h ? p.w / p.h : 1.5;
     var iw, ih;
+    // Photo mode: when filling the screen would throw away more than half the photo (a portrait
+    // photo on a wide screen, say), show the whole photo over a blurred copy of itself instead.
+    var fit = el.classList && el.classList.contains('pm-img') && Math.min(aspect / (W / H), (W / H) / aspect) < FIT_BELOW;
+    if (el.classList && el.classList.contains('pm-img')) el.classList.toggle('fit', fit);
+    if (fit) {
+      if (W / H > aspect) { ih = H; iw = H * aspect; } else { iw = W; ih = W / aspect; }
+      var t = targetY || clearTarget(el, H);
+      // Across: centre the photo. Down (a wide photo on a tall screen): centre it in the clear
+      // part above the strip.
+      var fy = ih >= H - 1 ? 50 : Math.max(0, Math.min(H - ih, t * H - ih / 2)) / (H - ih) * 100;
+      el.style.objectPosition = '50% ' + fy.toFixed(1) + '%';
+      el._focus = f; el._photo = p; el._ty = targetY; el._fit = true;
+      return true;
+    }
     if (W / H > aspect) { iw = W; ih = W / aspect; } else { ih = H; iw = H * aspect; }
     function pos(focus, img, box, target) {
       var extra = img - box;
@@ -708,11 +722,19 @@
     }
     var ty = targetY || clearTarget(el, H);
     el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, ty).toFixed(1) + '%';
-    el._focus = f; el._photo = p; el._ty = targetY;
+    el._focus = f; el._photo = p; el._ty = targetY; el._fit = false;
+    return false;
+  }
+  var FIT_BELOW = 0.5;
+  // Keep a photo's blurred twins and the blurred backdrop in step with how the photo is shown.
+  function syncLayers(i, im) {
+    var tw = photo.el.querySelectorAll('.pm-bw')[i], bk = photo.el.querySelectorAll('.pm-back')[i];
+    if (tw) tw.querySelectorAll('img').forEach(function (t) { t.style.objectPosition = im.style.objectPosition; t.classList.toggle('fit', !!im._fit); });
+    if (bk) bk.classList.toggle('on', !!im._fit);
   }
   window.addEventListener('resize', function () {
     if (!photo.on || !photo.el) return;
-    photo.el.querySelectorAll('.pm-img').forEach(function (im, i) { if (im._focus) { placeCrop(im, im._photo, im._focus, im._ty); var tw = photo.el.querySelectorAll('.pm-bw')[i]; if (tw) tw.querySelectorAll('img').forEach(function (t) { t.style.objectPosition = im.style.objectPosition; }); } });
+    photo.el.querySelectorAll('.pm-img').forEach(function (im, i) { if (im._focus) { placeCrop(im, im._photo, im._focus, im._ty); syncLayers(i, im); } });
   });
 
   /* A photo card on the dashboard that shows the album too. It lives outside the
@@ -790,7 +812,7 @@
     photo.on = true;
     var el = document.createElement('div');
     el.className = 'photomode';
-    el.innerHTML = '<img class="pm-img" alt=""><img class="pm-img" alt=""><div class="pm-bw"><img class="pm-bimg" alt=""><img class="pm-bimg far" alt=""></div><div class="pm-bw"><img class="pm-bimg" alt=""><img class="pm-bimg far" alt=""></div>' +
+    el.innerHTML = '<img class="pm-back" alt=""><img class="pm-back" alt=""><img class="pm-img" alt=""><img class="pm-img" alt=""><div class="pm-bw"><img class="pm-bimg" alt=""><img class="pm-bimg far" alt=""></div><div class="pm-bw"><img class="pm-bimg" alt=""><img class="pm-bimg far" alt=""></div>' +
       '<div class="pm-blur"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="pm-info"></div>';
     document.body.appendChild(el);
     document.body.classList.add('in-photos');
@@ -819,11 +841,15 @@
       // Two layers: one lined up exactly with the photo for the feathered part, and one
       // drawn past the screen edges so the very bottom has no thin edge.
       var twins = photo.el.querySelectorAll('.pm-bw'), twin = twins[1 - photo.front];
+      var backs = photo.el.querySelectorAll('.pm-back');
       back.onload = function () {
         if (twin) {
-          twin.querySelectorAll('img').forEach(function (im) { im.style.objectPosition = back.style.objectPosition; im.src = url; });
+          twin.querySelectorAll('img').forEach(function (im) { im.src = url; });
           twin.classList.add('show'); twins[photo.front].classList.remove('show');
         }
+        if (back._fit) backs[1 - photo.front].src = url;
+        syncLayers(1 - photo.front, back);
+        backs[1 - photo.front].classList.add('show'); backs[photo.front].classList.remove('show');
         back.classList.add('show');
         imgs[photo.front].classList.remove('show');
         photo.front = 1 - photo.front;

@@ -621,3 +621,9 @@ body.standalone.in-photos::before{display:none}
 /* settings button: Phosphor gear, the same size as the weather icon, centred in the circle */
 .gear.settings-btn{color:#5d5866}
 .gear.settings-btn svg{width:24px;height:24px;display:block}
+/* photo mode: a photo that would lose too much to the crop is shown whole, over a blurred,
+   enlarged copy of itself that fills the rest of the screen */
+.pm-back{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(40px) saturate(1.15) brightness(.82);opacity:0;transition:opacity 1.6s ease;pointer-events:none}
+.pm-back.on.show{opacity:1}
+.pm-img.fit,.pm-bimg.fit{object-fit:contain}
+body.art .pm-back{transition:none}
