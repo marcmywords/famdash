@@ -11,7 +11,7 @@ import { getMeals, mealsForDates } from './meals.js';
 import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { getAlbum } from './photos.js';
-import { getStreaks } from './streaks.js';
+import { getStreaks, MAX_SHIELDS } from './streaks.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { weatherSvg } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -116,6 +116,8 @@ export async function dashboardData(env, { days = 7 } = {}) {
     days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34) })),
   };
   const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
+  const bonusLog = (await env.FAMDASH.get('bonuslog', 'json')) || [];
+  const bonusDoneIds = new Set(bonusLog.map((e) => e.choreId));
   const pub = publicConfig(cfg);
   pub.calendars = pub.calendars.concat(voiceCalendars(cfg).map((c) => ({ ...c, connected: true, hidden: true })));
   return {
@@ -125,7 +127,9 @@ export async function dashboardData(env, { days = 7 } = {}) {
     weather: wx, meals: mealsForDates(meals, dates),
     chores: chores.map((c) => ({ ...c, when: describe(c) })),
     choreDays: choresFor(chores, dates),
-    done, streaks,
+    done, streaks, maxShields: MAX_SHIELDS,
+    bonus: chores.filter((c) => c.freq === 'bonus' && (c.again || !bonusDoneIds.has(c.id))),
+    bonusToday: bonusLog.filter((e) => e.date === today),
   };
 }
 
@@ -166,6 +170,28 @@ async function api(request, env, url) {
     else delete cur[id];
     await env.FAMDASH.put(key, JSON.stringify(cur), { expirationTtl: 400 * 86400 });
     return json(cur);
+  }
+  if (path === '/api/bonus' && request.method === 'POST') {
+    const { choreId, pid } = await readBody(request);
+    const [chores, cfg, log] = await Promise.all([env.FAMDASH.get('chores', 'json'), loadConfig(env), env.FAMDASH.get('bonuslog', 'json')]);
+    const chore = (chores || []).find((c) => c.id === choreId && c.freq === 'bonus');
+    if (!chore) return json({ error: 'That bonus job is gone.' }, 404);
+    if (!cfg.people.some((p) => p.id === pid)) return json({ error: 'Pick who did it.' }, 400);
+    const list = log || [];
+    if (!chore.again && list.some((e) => e.choreId === chore.id)) return json({ error: 'Someone already did that one.' }, 409);
+    const today = todayIn(env.TZ || 'America/Los_Angeles');
+    list.push({ id: 'b' + Date.now().toString(36), choreId: chore.id, title: chore.title, pid, date: today, at: new Date().toISOString() });
+    const keep = addDays(today, -120);
+    await env.FAMDASH.put('bonuslog', JSON.stringify(list.filter((e) => e.date >= keep)));
+    return json({ ok: true });
+  }
+  const bdel = /^\/api\/bonus\/([\w-]+)$/.exec(path);
+  if (bdel && request.method === 'DELETE') {
+    const today = todayIn(env.TZ || 'America/Los_Angeles');
+    const list = (await env.FAMDASH.get('bonuslog', 'json')) || [];
+    const next = list.filter((e) => !(e.id === bdel[1] && e.date === today));
+    await env.FAMDASH.put('bonuslog', JSON.stringify(next));
+    return json({ ok: true });
   }
   const av = /^\/api\/photo\/([\w-]+)$/.exec(path);
   if (av && request.method === 'GET') {

@@ -50,7 +50,7 @@ export function choresFor(chores, dates) {
   return out;
 }
 
-const FREQS = new Set(['once', 'daily', 'weekly', 'biweekly', 'monthly']);
+const FREQS = new Set(['once', 'daily', 'weekly', 'biweekly', 'monthly', 'bonus']);
 
 export function cleanChore(input, existingId) {
   const c = {
@@ -66,9 +66,10 @@ export function cleanChore(input, existingId) {
     nth: [1, 2, 3, 4, -1].includes(Number(input.nth)) ? Number(input.nth) : 1,
     nthWeekday: Math.min(6, Math.max(0, Number(input.nthWeekday) || 0)),
     icon: String(input.icon || '').slice(0, 8),
+    again: Boolean(input.again),
   };
   if (!c.title) throw new Error('A chore needs a name.');
-  if (!c.people.length) throw new Error('Pick who the chore is for.');
+  if (!c.people.length && c.freq !== 'bonus') throw new Error('Pick who the chore is for.');
   if ((c.freq === 'weekly' || c.freq === 'biweekly') && !c.days.length) throw new Error('Pick at least one day.');
   if (c.freq === 'once' && !c.date) throw new Error('Pick the day.');
   return c;
@@ -77,6 +78,7 @@ export function cleanChore(input, existingId) {
 export function describe(c) {
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const days = (c.days || []).map((d) => names[d]).join(', ');
+  if (c.freq === 'bonus') return c.again ? 'Bonus job, can be done again' : 'Bonus job, once';
   if (c.freq === 'daily') return 'Every day';
   if (c.freq === 'once') return `Just on ${new Date(`${c.date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })}`;
   if (c.freq === 'weekly') return (c.days || []).length === 7 ? 'Every day' : `Every ${days}`;

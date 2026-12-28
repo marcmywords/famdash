@@ -1,30 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { streaksThrough } from '../src/streaks.js';
+import { advanceTo, fresh } from '../src/streaks.js';
 
 const people = [{ id: 'a' }, { id: 'b' }];
-// a: every day. b: Mondays and Wednesdays only (2026-12-21 is a Monday).
+// a: every day. b: Mondays and Wednesdays (2026-12-21 is a Monday).
 const chores = [
   { id: 'c1', title: 'Dishes', people: ['a'], freq: 'daily', start: '2026-12-20' },
   { id: 'c2', title: 'Trash', people: ['b'], freq: 'weekly', days: [1, 3], start: '2026-12-20' },
   { id: 'c3', title: 'Feed dog', people: ['a', 'b'], freq: 'weekly', days: [3], start: '2026-12-20' },
+  { id: 'x', title: 'Wash the car', people: [], freq: 'bonus' },
 ];
+const run = (done, earned = {}, through = '2026-12-27') =>
+  advanceTo({ through: '', people: {} }, chores, people, through, async (d) => done[d], (d, p) => earned[`${d}:${p}`] || 0);
 
-test('streak counts full days, skips empty days, stops at a missed one', async () => {
+test('full days count, empty days skip, a miss breaks it', async () => {
   const done = {
-    '2026-12-27': { c1: {} },
-    '2026-12-26': { c1: {} },
-    '2026-12-25': {},                                  // a missed
-    '2026-12-24': { c1: {} },
-    '2026-12-23': { c1: {}, c2: {}, 'c3:a': {}, 'c3:b': {} },
-    '2026-12-21': { c1: {}, c2: {} },
+    '2026-12-20': { c1: {} }, '2026-12-21': { c1: {}, c2: {} }, '2026-12-22': { c1: {} },
+    '2026-12-23': { c1: {}, c2: {}, 'c3:a': {}, 'c3:b': {} }, '2026-12-24': { c1: {} },
+    '2026-12-25': {}, '2026-12-26': { c1: {} }, '2026-12-27': { c1: {} },
   };
-  const s = await streaksThrough(chores, people, '2026-12-27', async (d) => done[d]);
-  assert.equal(s.a, 2);   // 27, 26, then 25 missed
-  assert.equal(s.b, 2);   // b had nothing 24-27, then 23 full, 22 empty, 21 full, 20 (Sun) empty
+  const s = await run(done);
+  assert.equal(s.through, '2026-12-27');
+  assert.equal(s.people.a.streak, 2);
+  assert.equal(s.people.a.best, 5);
+  assert.equal(s.people.b.streak, 2);
 });
 
-test('no chores means no streak', async () => {
-  const s = await streaksThrough([], people, '2026-12-27', async () => ({}));
-  assert.deepEqual(s, { a: 0, b: 0 });
+test('a shield saves a missed day and is used up', async () => {
+  const done = { '2026-12-20': { c1: {} }, '2026-12-21': { c1: {} }, '2026-12-22': {}, '2026-12-23': {} };
+  const s = await run(done, { '2026-12-20:a': 1 }, '2026-12-22');
+  assert.equal(s.people.a.streak, 2);   // 20, 21, 22 saved
+  assert.equal(s.people.a.shields, 0);
+  assert.equal(s.people.a.saved, 1);
+  const s2 = await advanceTo(s, chores, people, '2026-12-23', async (d) => done[d], () => 0);
+  assert.equal(s2.people.a.streak, 0);  // no shield left
+});
+
+test('the month race only counts days inside the month', async () => {
+  const done = {};
+  for (let d = 28; d <= 31; d++) done[`2026-12-${d}`] = { c1: {} };
+  done['2026-12-30']['c3:a'] = {};
+  done['2027-01-01'] = { c1: {} };
+  const s = await advanceTo({ through: '2026-12-27', people: { a: { ...fresh(), month: '2026-12', streak: 8, run: 8, monthBest: 8, monthDays: 8 }, b: fresh() } },
+    chores, people, '2027-01-01', async (d) => done[d], () => 0);
+  assert.equal(s.people.a.streak, 13);
+  assert.equal(s.people.a.run, 1);
+  assert.deepEqual(s.people.a.lastMonth, { month: '2026-12', best: 12, days: 12 });
 });

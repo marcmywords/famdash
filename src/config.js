@@ -34,6 +34,7 @@ export function publicConfig(cfg) {
     familyName: cfg.familyName || 'Our Family',
     people: cfg.people,
     calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
+    prizes: cfg.prizes || {},
     photos: { album: (cfg.photos && cfg.photos.album) || '', seconds: (cfg.photos && cfg.photos.seconds) || 60 },
   };
 }
@@ -69,6 +70,10 @@ export function mergeSettings(cfg, input) {
         url,
       };
     });
+  }
+  if (typeof input.prize === 'string' && /^\d{4}-\d{2}$/.test(input.prizeMonth || '')) {
+    const prizes = { ...(cfg.prizes || {}), [input.prizeMonth]: input.prize.trim().slice(0, 80) };
+    next.prizes = Object.fromEntries(Object.entries(prizes).sort().slice(-6));
   }
   if (input.photos && typeof input.photos === 'object') {
     const secs = Number(input.photos.seconds);

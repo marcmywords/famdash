@@ -249,3 +249,34 @@ body.in-photos{overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){.flame .fo,.flame .fi,.celebrate *,.chore.pop .box,.hbar span::after{animation:none!important}}
 body.eink .flame .fo,body.eink .flame .fi{animation:none}
+
+/* shields, race, bonus jobs */
+.shields{display:inline-flex;gap:1px;margin-left:3px}
+.shield{display:inline-grid;width:13px;height:13px;color:#5b8def}
+.shield.big{width:20px;height:20px}
+.shield svg,.brank svg,.prize svg,.champ svg{width:100%;height:100%;display:block}
+.hero-n .shields{vertical-align:-2px;margin-left:8px}
+.board .prize{display:flex;align-items:center;gap:8px;background:#fff4cf;color:#7a5a00;border-radius:14px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+.board .prize svg{width:20px;height:20px;flex:none;color:#e5a400}
+.brow{display:flex;align-items:center;gap:8px;padding:5px 0}
+.brow .av{width:28px;height:28px;font-size:13px}
+.brank{width:20px;height:20px;display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--mute);flex:none}
+.brow.lead .brank{color:#e5a400}
+.bname{font-weight:800;font-size:14px;width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bbar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bbar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 60%,#ffd36b));transition:width .6s}
+.bnum{font-weight:900;font-size:15px;min-width:24px;text-align:right}
+.champ{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:14px;background:var(--pb);color:var(--pi);font-size:14px}
+.champ svg{width:20px;height:20px;flex:none;color:#e5a400}
+.bjob{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:14px;background:#eef3fe;margin-bottom:6px;font-weight:700;font-size:15px;text-align:left}
+.bjob .shield{width:18px;height:18px}
+.bjob span{flex:1}
+.bjob small{color:var(--mute);font-weight:700;font-size:12px}
+.bdone{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mute);margin:6px 0}
+.bdone .av{width:24px;height:24px;font-size:11px}
+.bdone span{flex:1}
+.undo{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--mute);font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.pickp{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:var(--pb);color:var(--pi);font-weight:800;font-size:16px}
+label.check{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:12px}
+label.check input{width:20px;height:20px}
