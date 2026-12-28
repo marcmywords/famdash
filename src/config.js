@@ -69,14 +69,19 @@ export function mergeSettings(cfg, input) {
     }));
   }
   if (Array.isArray(input.calendars)) {
+    const used = new Set();
     next.calendars = input.calendars.slice(0, 12).map((c, i) => {
-      const id = slug(c.id || c.name) || `cal${i}`;
+      // A calendar keeps its id when renamed; a new one gets an id from its name, made unique.
+      let id = slug(c.id || c.name) || `cal${i}`;
+      if (!c.id) while (used.has(id) || cfg.calendars.some((x) => x.id === id)) id += '2';
+      while (used.has(id)) id += '2';
+      used.add(id);
       const old = cfg.calendars.find((x) => x.id === id);
       let url = typeof c.url === 'string' ? c.url.trim() : '';
       if (!url && old && !c.clearUrl) url = old.url;
       url = url.replace(/^webcal:\/\//i, 'https://');
-      if (url && !/^https:\/\/calendar\.google\.com\/calendar\/ical\/[^/]+\/[^/]+\/basic\.ics$/.test(url)) {
-        throw new Error(`The address for ${c.name || 'a calendar'} doesn't look like a Google Calendar iCal address ending in basic.ics.`);
+      if (url && !/^https:\/\/[^\s/]+\.[^\s/]+\/\S*$/i.test(url)) {
+        throw new Error(`The address for ${c.name || 'a calendar'} doesn't look like an iCal web address. It should start with https:// or webcal://.`);
       }
       return {
         id,

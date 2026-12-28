@@ -610,3 +610,7 @@ body.saver,body.saver *{cursor:none!important}
   .top .now{margin-left:auto}
   .top .gear{margin-left:0}
 }
+
+/* settings: calendar card head with a rename box, status and remove */
+.calhead .calright{display:flex;align-items:center;gap:8px;flex:none}
+.calhead .fname{flex:1;min-width:0}

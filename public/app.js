@@ -1047,8 +1047,9 @@
     var EVERY = '<span class="av evry">' + '<svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M230.4,219.19A8,8,0,0,1,224,232H32a8,8,0,0,1-6.4-12.8A67.88,67.88,0,0,1,53,197.51a40,40,0,1,1,53.93,0,67.42,67.42,0,0,1,21,14.29,67.42,67.42,0,0,1,21-14.29,40,40,0,1,1,53.93,0A67.85,67.85,0,0,1,230.4,219.19ZM27.2,126.4a8,8,0,0,0,11.2-1.6,52,52,0,0,1,83.2,0,8,8,0,0,0,12.8,0,52,52,0,0,1,83.2,0,8,8,0,0,0,12.8-9.61A67.85,67.85,0,0,0,203,93.51a40,40,0,1,0-53.93,0,67.42,67.42,0,0,0-21,14.29,67.42,67.42,0,0,0-21-14.29,40,40,0,1,0-53.93,0A67.88,67.88,0,0,0,25.6,115.2,8,8,0,0,0,27.2,126.4Z"/></svg>' + '</span>';
     cfg.calendars.forEach(function (c, i) {
       var all = c.people.indexOf('all') >= 0;
-      cals += '<div class="calcard"><div class="calhead"><b>' + esc(c.name) + '</b>' +
-        (c.connected ? '<span class="badge ok">Connected</span>' : '<span class="badge no">Not connected</span>') + '</div>' +
+      cals += '<div class="calcard"><div class="calhead"><input type="text" class="fname" data-cname="' + i + '" maxlength="30" placeholder="Calendar name" value="' + esc(c.name) + '" aria-label="Calendar name">' +
+        '<span class="calright">' + (c.connected ? '<span class="badge ok">Connected</span>' : '<span class="badge no">Not connected</span>') +
+        '<button type="button" class="undo" data-cdel="' + i + '" aria-label="Remove ' + esc(c.name || 'calendar') + '" title="Remove calendar">×</button></span></div>' +
         '<input type="url" data-curl="' + i + '" aria-label="' + esc(c.name) + ' calendar address" placeholder="' + (c.connected ? 'Paste a new address to replace it' : 'Paste the secret iCal address') + '">' +
         lbl('Colour') + '<div class="gcolors"><button type="button" class="gc auto' + (c.color ? '' : ' on') + '" data-cc="' + i + ':" title="Person colour">Auto</button>' +
         GCOLORS.map(function (g) { return '<button type="button" class="gc' + (c.color === g[1] ? ' on' : '') + '" data-cc="' + i + ':' + g[1] + '" title="' + g[0] + '" aria-label="' + g[0] + '" style="--g:' + g[1] + '"></button>'; }).join('') + '</div>' +
@@ -1058,7 +1059,8 @@
           return '<button type="button" class="wseg pc-' + esc(p.color) + (!all && c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + avatar(p) + '<span>' + esc(p.name) + '</span></button>';
         }).join('') + '</div></div>';
     });
-    html += sec('Calendars', 'In Google Calendar on a computer, open Settings, pick the calendar and copy <b>Secret address in iCal format</b>. Paste it here. It stays on the server and never shows on screens.', cals);
+    cals += '<button type="button" class="btn ghost wide" id="addCal">Add a calendar</button>';
+    html += sec('Calendars', 'In Google Calendar on a computer, open Settings, pick the calendar and copy <b>Secret address in iCal format</b>. Paste it here. Other apps\' iCal or webcal links work too. It stays on the server and never shows on screens.', cals);
 
     // Trips
     cfg.trips = cfg.trips || [];
@@ -1147,6 +1149,19 @@
     frameSet('data-forient', 'orient');
     frameSet('data-fmode', 'mode');
     app.querySelectorAll('[data-fdel]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frames.splice(Number(b.getAttribute('data-fdel')), 1); drawSettings(cfg); }; });
+    document.getElementById('addCal').onclick = function () {
+      readInputs(cfg);
+      cfg.calendars.push({ name: '', people: ['all'], color: '', connected: false });
+      drawSettings(cfg);
+      var ins = app.querySelectorAll('[data-cname]'); if (ins.length) ins[ins.length - 1].focus();
+    };
+    app.querySelectorAll('[data-cdel]').forEach(function (b) {
+      b.onclick = function () {
+        var c = cfg.calendars[Number(b.getAttribute('data-cdel'))];
+        if (c.id && !confirm('Remove the ' + (c.name || 'calendar') + ' calendar from famdash? Its events stop showing once you save. Nothing changes in the calendar itself.')) return;
+        readInputs(cfg); cfg.calendars.splice(Number(b.getAttribute('data-cdel')), 1); drawSettings(cfg);
+      };
+    });
     var af = document.getElementById('addFrame');
     if (af) af.onclick = function () { readInputs(cfg); cfg.frames.push({ id: 'frame' + (cfg.frames.length + 1), name: 'Frame ' + (cfg.frames.length + 1), orient: 'portrait', mode: 'calendar', view: 'family' }); drawSettings(cfg); };
     document.getElementById('addTrip').onclick = function () { readInputs(cfg); cfg.trips.push({ name: '', start: '', end: '' }); drawSettings(cfg); };
@@ -1194,6 +1209,7 @@
     app.querySelectorAll('[data-pname]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pname'))].name = i.value; });
     app.querySelectorAll('[data-pcolor]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pcolor'))].color = i.value; });
     app.querySelectorAll('[data-curl]').forEach(function (i) { if (i.value.trim()) cfg.calendars[Number(i.getAttribute('data-curl'))].url = i.value.trim(); });
+    app.querySelectorAll('[data-cname]').forEach(function (i) { var c = cfg.calendars[Number(i.getAttribute('data-cname'))]; if (c) c.name = i.value; });
   }
   function shrink(file, size) {
     return new Promise(function (resolve, reject) {
