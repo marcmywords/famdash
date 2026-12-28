@@ -57,14 +57,15 @@ a{color:inherit}
 .cal-head,.cal-body{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr))}
 .cal-head{border-bottom:1px solid var(--line);padding-top:12px}
 .col-head{padding:0 6px 10px;border-left:1px solid var(--line);min-width:0}
-.dh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 4px 8px}
+.dh{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 4px 8px}
 .dname{font-family:var(--serif);font-size:clamp(17px,1.5vw,23px);font-weight:500;white-space:nowrap}
 .num{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;border-radius:50%}
 .today-num{background:var(--coral);color:#fff;font-family:var(--sans);font-weight:800;font-size:.8em}
 .wx{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--mute);white-space:nowrap}
 .wx b{color:var(--ink)}
-.meal{display:flex;align-items:center;gap:6px;width:100%;background:var(--meal);color:var(--meal-ink);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
-.meal .mi{font-size:12px}
+.meal{display:flex;align-items:flex-start;gap:6px;width:100%;background:var(--meal);color:var(--meal-ink);border-radius:14px;padding:5px 10px;font-size:13px;font-weight:700;line-height:1.25;margin-bottom:5px}
+.meal .mt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meal .mi{font-size:12px;line-height:1.35}
 .meal.empty{background:var(--soft);color:var(--mute);font-weight:600}
 .adps{display:flex;flex-direction:column;gap:4px}
 .adp{display:flex;align-items:center;gap:6px;justify-content:space-between;width:100%;background:var(--pb);color:var(--pi);border-radius:10px;padding:4px 8px;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden}
@@ -120,6 +121,7 @@ a{color:inherit}
 .aday .evb{position:static;padding-right:12px}
 .aday .evb .dots{position:static;margin-top:4px}
 @media (max-width:900px){
+  .aday .dh{flex-direction:row;align-items:center;justify-content:space-between}
   .wrap{height:auto;min-height:100vh}
   .main{grid-template-columns:1fr}
   .who-card{min-width:150px;flex:none}

@@ -172,8 +172,8 @@
     }
     function mealPill(date) {
       var meal = d.meals.byDate ? d.meals.byDate[date] : null;
-      return meal ? '<button class="meal" data-meal="' + date + '"><span class="mi">🍴</span>' + esc(meal.title) + '</button>'
-        : '<div class="meal empty"><span class="mi">🍴</span>No dinner planned</div>';
+      return meal ? '<button class="meal" data-meal="' + date + '"><span class="mi">🍴</span><span class="mt">' + esc(meal.title) + '</span></button>'
+        : '<div class="meal empty"><span class="mi">🍴</span><span class="mt">No dinner planned</span></div>';
     }
     function allDayPills(date) {
       return perDay[date].allDay.map(function (e) {
