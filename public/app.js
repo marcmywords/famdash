@@ -126,15 +126,17 @@
     var wxBy = {};
     (d.weather.days || []).forEach(function (w) { wxBy[w.date] = w; });
 
-    var who = '<button class="who-pill' + (state.person === 'family' ? ' on' : '') + '" data-person="family"><span class="av pc-black">⌂</span><span class="wn">Family</span></button>' +
+    var HOUSE = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .4.3.8.8.8h3.7v-5.5h3v5.5h3.7c.5 0 .8-.4.8-.8V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    var GROUP = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor"><circle cx="7" cy="6.2" r="2.4"/><circle cx="17" cy="6.2" r="2.4"/><circle cx="9.6" cy="13" r="2.1"/><circle cx="14.4" cy="13" r="2.1"/><path d="M2.8 13.2c0-2.3 1.9-3.9 4.2-3.9s3 .9 3.6 1.9c-1.4.5-2.6 1.6-3 3H3.6c-.5 0-.8-.4-.8-1z"/><path d="M21.2 13.2c0-2.3-1.9-3.9-4.2-3.9s-3 .9-3.6 1.9c1.4.5 2.6 1.6 3 3h4c.5 0 .8-.4.8-1z"/><path d="M5.6 20.2c0-2.4 1.8-4.3 4-4.3 1 0 1.8.3 2.4.9.6-.6 1.4-.9 2.4-.9 2.2 0 4 1.9 4 4.3 0 .5-.4.8-.8.8H6.4c-.4 0-.8-.3-.8-.8z"/></svg>';
+    var who = '<button class="who-circle' + (state.person === 'family' ? ' on' : '') + '" data-person="family" aria-label="Family calendar" title="Family">' + HOUSE + '</button>' +
+      '<button class="who-circle' + (state.person === 'everyone' ? ' on' : '') + '" data-person="everyone" aria-label="Everyone" title="Everyone">' + GROUP + '</button>' +
       d.people.map(function (p) {
         var st = choreStats(p.id);
         var pct = st.total ? Math.round(st.done / st.total * 100) : 0;
         return '<button class="who-card pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" data-person="' + esc(p.id) + '">' + avatar(p) +
           '<span class="wc"><span class="wl"><span class="wn">' + esc(p.name) + '</span><span class="wcount">' + (st.total ? st.done + '/' + st.total : '') + '</span></span>' +
           '<span class="bar"><span style="width:' + pct + '%"></span></span></span></button>';
-      }).join('') +
-      '<button class="who-pill' + (state.person === 'everyone' ? ' on' : '') + '" data-person="everyone"><span class="av pc-black">★</span><span class="wn">Everyone</span></button>';
+      }).join('');
 
     var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div><b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div></div>' : '';
 
@@ -515,7 +517,7 @@
     if (TV) {
       setInterval(function () {
         if (!state.data || !sheet.hidden) return;
-        var ids = ['family'].concat(state.data.people.map(function (p) { return p.id; }), ['everyone']);
+        var ids = ['family', 'everyone'].concat(state.data.people.map(function (p) { return p.id; }));
         state.person = ids[(ids.indexOf(state.person) + 1) % ids.length];
         renderDashboard();
       }, 45 * 1000);
