@@ -13,6 +13,8 @@
   // no cursor, and taps don't close it, since the screensaver app closes itself on input.
   var SAVER = params.get('saver') === '1';
   if (SAVER) document.body.classList.add('saver');
+  // Opened from the Home Screen icon: the page runs up under the status bar.
+  if (window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) document.body.classList.add('standalone');
   if (ART) { TV = true; document.body.classList.add('art'); }
   if (TV) document.body.classList.add('tv');
   if (EINK) document.body.classList.add('eink');
