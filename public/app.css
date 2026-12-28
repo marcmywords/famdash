@@ -548,3 +548,18 @@ body.eink .wk i,body.eink .wk .ck{animation:none!important}
 .pm-artdate small{display:block;font-family:var(--sans);font-size:.3em;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.82;margin-top:.5em}
 body.art .pm-info{zoom:.68}
 body.art .pm-blur{height:25%}
+
+/* dashboard week: number first, line weather icons with colour */
+.dname{display:flex;align-items:center;gap:8px;line-height:1}
+.dname .num{font-family:var(--serif);min-width:1.5em;height:1.5em;justify-content:center}
+.dname .num:not(.today-num){min-width:0}
+.dname .today-num{font-size:.8em;min-width:1.9em;height:1.9em}
+.dh{gap:6px}
+.wi{display:inline-grid;place-items:center;flex:none;color:#8a8592}
+.wi svg{width:22px;height:22px;display:block}
+.wx{gap:5px}
+.wi-sun{color:#f2a516}.wi-partly{color:#e8a33a}.wi-moon,.wi-partly-night{color:#6b72c9}
+.wi-rain{color:#3d8fe0}.wi-snow{color:#6fb4e6}.wi-storm{color:#8a62d6}
+.wi-cloud,.wi-fog,.wi-wind{color:#8f8a97}
+.now .wi svg{width:24px;height:24px}
+body.eink .wi{color:#000}

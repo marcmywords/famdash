@@ -97,6 +97,10 @@
     var ps = personsFor(ev);
     return ps.length === 1 ? PERSON_HEX[ps[0].color] || '#ffffff' : '#ffffff';
   }
+  // The same line icons as photo mode, tinted by the weather on light backgrounds.
+  function wxIcon(w) {
+    return '<span class="wi wi-' + esc(w.icon || 'cloud') + '">' + (w.line || w.svg || '') + '</span>';
+  }
   function personsFor(ev) {
     var ids = calPeople(ev.calendarId);
     if (ids.indexOf('all') >= 0) return [];
@@ -155,7 +159,7 @@
           (streakOf(p.id).count ? '<span class="sbadge' + (streakOf(p.id).lit ? ' on' : '') + '">' + streakOf(p.id).count + '</span>' : '') + '</button>';
       }).join('');
 
-    var now = d.weather.now ? '<div class="now">' + (d.weather.now.line || d.weather.now.svg || '') + '<b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div>' : '';
+    var now = d.weather.now ? '<div class="now">' + wxIcon(d.weather.now) + '<b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div>' : '';
 
     var warn = '';
     var unconnected = d.calendars.filter(function (c) { return !c.connected; });
@@ -186,8 +190,8 @@
     function dayHead(date) {
       var w = wxBy[date];
       var n = Number(date.slice(8));
-      return '<div class="dh"><div class="dname">' + DAY[dowOf(date)] + ' ' + (date === today ? '<span class="num today-num">' + n + '</span>' : '<span class="num">' + n + '</span>') + '</div>' +
-        (w ? '<div class="wx" title="' + esc(w.text) + '">' + (w.svg || '') + '<span><b>' + (w.high != null ? w.high + '°' : '') + '</b> ' + (w.low != null ? w.low + '°' : '') + '</span></div>' : '') + '</div>';
+      return '<div class="dh"><div class="dname">' + (date === today ? '<span class="num today-num">' + n + '</span>' : '<span class="num">' + n + '</span>') + '<span class="dday">' + DAY[dowOf(date)] + '</span></div>' +
+        (w ? '<div class="wx" title="' + esc(w.text) + '">' + wxIcon(w) + '<span><b>' + (w.high != null ? w.high + '°' : '') + '</b> ' + (w.low != null ? w.low + '°' : '') + '</span></div>' : '') + '</div>';
     }
     function mealPill(date) {
       var meal = d.meals.byDate ? d.meals.byDate[date] : null;
