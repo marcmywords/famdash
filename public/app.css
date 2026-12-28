@@ -363,7 +363,7 @@ label.check input{width:20px;height:20px}
 .av.evry{display:grid;place-items:center;background:var(--ink);color:#fff;border-radius:50%}
 .av.evry svg{width:20px;height:20px}
 .seg{display:grid;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
-.seg button{padding:10px 6px;border-radius:11px;font-weight:800;font-size:14.5px;color:var(--mute)}
+.seg button{text-align:center;padding:10px 6px;border-radius:11px;font-weight:800;font-size:14.5px;color:var(--mute)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(45,42,50,.12)}
 .tcard{background:var(--soft);border-radius:16px;padding:10px;margin-top:8px}
 .tcard.hid{opacity:.55}
