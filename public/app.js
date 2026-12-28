@@ -768,51 +768,85 @@
       .catch(function (err) { app.innerHTML = '<div class="page">Couldn\'t load settings: ' + esc(err.message) + '</div>'; });
   }
   function drawSettings(cfg) {
-    var html = '<div class="page"><a class="back" href="/">← Dashboard</a><h1>Settings</h1><form class="edit" onsubmit="return false"><h2 style="margin:0">Family</h2><label>Name on the dashboard</label><input type="text" id="familyName" maxlength="40" value="' + esc(cfg.familyName || 'Our Family') + '">';
+    function sec(title, hint, body, extra) {
+      return '<section class="sec"' + (extra || '') + '><h2>' + title + '</h2>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + body + '</section>';
+    }
+    function lbl(t, forId) { return '<label class="lbl"' + (forId ? ' for="' + forId + '"' : '') + '>' + t + '</label>'; }
+    function seg(items) {
+      return '<div class="seg" style="grid-template-columns:repeat(' + items.length + ',1fr)">' + items.map(function (x) {
+        return '<button type="button" class="' + (x.on ? 'on' : '') + '" ' + x.attr + '>' + x.label + '</button>';
+      }).join('') + '</div>';
+    }
+    var html = '<div class="page set"><a class="back" href="/">← Dashboard</a><h1>Settings</h1><form onsubmit="return false">';
+
+    // Family
+    var fam = lbl('Name on the dashboard', 'familyName') + '<input type="text" id="familyName" maxlength="40" value="' + esc(cfg.familyName || 'Our Family') + '">' +
+      lbl('People') + '<div class="plist">';
     cfg.people.forEach(function (p, i) {
-      html += '<div class="row" style="box-shadow:none;padding:8px 0">' + avatar(p) +
-        '<input type="text" data-pname="' + i + '" value="' + esc(p.name) + '" style="flex:1">' +
-        '<select data-pcolor="' + i + '" style="width:auto">' + COLORS.map(function (c) { return '<option' + (p.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
-        '<label class="btn ghost" style="margin:0;font-weight:600">Photo<input type="file" accept="image/*" data-photo="' + esc(p.id) + '" hidden></label></div>';
+      fam += '<div class="prow pc-' + esc(p.color) + '">' + avatar(p) +
+        '<input type="text" data-pname="' + i + '" value="' + esc(p.name) + '" aria-label="Name">' +
+        '<select data-pcolor="' + i + '" aria-label="Colour">' + COLORS.map(function (c) { return '<option' + (p.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+        '<label class="btn ghost sm">Photo<input type="file" accept="image/*" data-photo="' + esc(p.id) + '" hidden></label></div>';
     });
-    html += '<h2 style="margin:20px 0 0">Calendars</h2><div class="hint">In Google Calendar on a computer, open Settings, pick the calendar, and copy <b>Secret address in iCal format</b> from the Integrate calendar section. Paste it here. The address stays on the server and never shows on screens.</div>';
+    fam += '</div>';
+    html += sec('Family', '', fam);
+
+    // Calendars
+    var cals = '';
+    var EVERY = '<span class="av evry">' + '<svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M230.4,219.19A8,8,0,0,1,224,232H32a8,8,0,0,1-6.4-12.8A67.88,67.88,0,0,1,53,197.51a40,40,0,1,1,53.93,0,67.42,67.42,0,0,1,21,14.29,67.42,67.42,0,0,1,21-14.29,40,40,0,1,1,53.93,0A67.85,67.85,0,0,1,230.4,219.19ZM27.2,126.4a8,8,0,0,0,11.2-1.6,52,52,0,0,1,83.2,0,8,8,0,0,0,12.8,0,52,52,0,0,1,83.2,0,8,8,0,0,0,12.8-9.61A67.85,67.85,0,0,0,203,93.51a40,40,0,1,0-53.93,0,67.42,67.42,0,0,0-21,14.29,67.42,67.42,0,0,0-21-14.29,40,40,0,1,0-53.93,0A67.88,67.88,0,0,0,25.6,115.2,8,8,0,0,0,27.2,126.4Z"/></svg>' + '</span>';
     cfg.calendars.forEach(function (c, i) {
-      html += '<label>' + esc(c.name) + ' ' + (c.connected ? '<span style="color:var(--green)">connected</span>' : '<span style="color:var(--red)">not connected</span>') + '</label>' +
-        '<input type="url" data-curl="' + i + '" placeholder="' + (c.connected ? 'Paste a new address to replace it' : 'https://calendar.google.com/calendar/ical/…/basic.ics') + '">' +
-        '<div class="pills" style="margin-top:6px"><span class="hint" style="margin:0 6px 0 0">Shows for</span>' +
-        '<button type="button" class="pill' + (c.people.indexOf('all') >= 0 ? ' on' : '') + '" data-cp="' + i + ':all">Everyone</button>' +
-        cfg.people.map(function (p) { return '<button type="button" class="pill' + (c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
+      var all = c.people.indexOf('all') >= 0;
+      cals += '<div class="calcard"><div class="calhead"><b>' + esc(c.name) + '</b>' +
+        (c.connected ? '<span class="badge ok">Connected</span>' : '<span class="badge no">Not connected</span>') + '</div>' +
+        '<input type="url" data-curl="' + i + '" aria-label="' + esc(c.name) + ' calendar address" placeholder="' + (c.connected ? 'Paste a new address to replace it' : 'Paste the secret iCal address') + '">' +
+        lbl('Shows for') + '<div class="whoseg" style="grid-template-columns:repeat(' + (cfg.people.length + 1) + ',1fr)">' +
+        '<button type="button" class="wseg' + (all ? ' on' : '') + '" data-cp="' + i + ':all">' + EVERY + '<span>Everyone</span></button>' +
+        cfg.people.map(function (p) {
+          return '<button type="button" class="wseg pc-' + esc(p.color) + (!all && c.people.indexOf(p.id) >= 0 ? ' on' : '') + '" data-cp="' + i + ':' + esc(p.id) + '">' + avatar(p) + '<span>' + esc(p.name) + '</span></button>';
+        }).join('') + '</div></div>';
     });
+    html += sec('Calendars', 'In Google Calendar on a computer, open Settings, pick the calendar and copy <b>Secret address in iCal format</b>. Paste it here. It stays on the server and never shows on screens.', cals);
+
+    // Trips
     cfg.trips = cfg.trips || [];
     cfg.tripOverrides = cfg.tripOverrides || {};
-    html += '<h2 style="margin:20px 0 0">Trips</h2><div class="hint">famdash finds trips in your calendars from hotel stays, flights and trip events, and counts down to the next one. Bookings that run into each other count as one trip. Rename or hide one here, or add a trip it missed.</div>' +
-      '<div id="foundTrips"><div class="hint">Looking through your calendars…</div></div>';
+    var trips = '<div id="foundTrips"><p class="hint">Looking through your calendars…</p></div>';
+    if (cfg.trips.length) trips += lbl('Added by hand');
     cfg.trips.forEach(function (t, i) {
-      html += '<div class="triprow"><input type="text" data-tname="' + i + '" maxlength="40" placeholder="Where to?" value="' + esc(t.name) + '">' +
-        '<label class="mini">Leave<input type="date" data-tstart="' + i + '" value="' + esc(t.start) + '"></label>' +
-        '<label class="mini">Back<input type="date" data-tend="' + i + '" value="' + esc(t.end || '') + '"></label>' +
-        '<button type="button" class="undo" data-tdel="' + i + '" aria-label="Remove trip">×</button></div>';
+      trips += '<div class="tcard"><div class="tline"><input type="text" data-tname="' + i + '" maxlength="40" placeholder="Where to?" value="' + esc(t.name) + '" aria-label="Trip name">' +
+        '<button type="button" class="undo" data-tdel="' + i + '" aria-label="Remove trip">×</button></div>' +
+        '<div class="tdates"><label class="mini">Leave<input type="date" data-tstart="' + i + '" value="' + esc(t.start) + '"></label>' +
+        '<label class="mini">Back<input type="date" data-tend="' + i + '" value="' + esc(t.end || '') + '"></label></div></div>';
     });
-    html += '<div class="actions" style="margin-top:8px"><button type="button" class="btn ghost" id="addTrip">Add a trip by hand</button></div>' +
-      '<label>Packing heads-up</label><select id="packDays">' + [0, 3, 5, 7, 10, 14].map(function (n) {
+    trips += '<button type="button" class="btn ghost wide" id="addTrip">Add a trip by hand</button>' +
+      lbl('Packing heads-up', 'packDays') + '<select id="packDays">' + [0, 3, 5, 7, 10, 14].map(function (n) {
         return '<option value="' + n + '"' + ((cfg.packDays == null ? 7 : cfg.packDays) === n ? ' selected' : '') + '>' + (n === 0 ? 'Off' : n === 7 ? '1 week before' : n === 14 ? '2 weeks before' : n + ' days before') + '</option>';
       }).join('') + '</select>';
-    var fr = cfg.frame || { orient: 'portrait', mode: 'calendar' };
-    html += '<h2 style="margin:20px 0 0">E-ink frame</h2><div class="hint">How the wall frame\'s picture is laid out. Photo shows a photo from the album with today and tomorrow underneath.</div>' +
-      '<label>Hung</label><div class="pills"><button type="button" class="pill' + (fr.orient !== 'landscape' ? ' on' : '') + '" data-forient="portrait">Portrait (tall)</button><button type="button" class="pill' + (fr.orient === 'landscape' ? ' on' : '') + '" data-forient="landscape">Landscape (wide)</button></div>' +
-      '<label>Shows</label><div class="pills"><button type="button" class="pill' + (fr.mode !== 'photo' ? ' on' : '') + '" data-fmode="calendar">Calendar</button><button type="button" class="pill' + (fr.mode === 'photo' ? ' on' : '') + '" data-fmode="photo">Photo with today and tomorrow</button></div>';
-    var ym = todayStr().slice(0, 7);
-    html += '<h2 style="margin:20px 0 0">Monthly race</h2><div class="hint">Whoever builds the longest chore streak this month wins. Set the prize for ' + MONTH[Number(ym.slice(5, 7)) - 1] + ' here.</div>' +
-      '<label>' + MONTH[Number(ym.slice(5, 7)) - 1] + '\'s prize</label><input type="text" id="prize" maxlength="80" placeholder="Picks Friday dinner" value="' + esc((cfg.prizes || {})[ym] || '') + '">';
+    html += sec('Trips', 'famdash finds trips in your calendars from hotel stays, flights and trip events, and counts down to the next one. Bookings that run into each other count as one trip.', trips);
+
+    // Photo mode
     var ph = cfg.photos || { album: '', seconds: 60 };
-    html += '<h2 style="margin:20px 0 0">Photo mode</h2><div class="hint">In Google Photos, open the album, tap Share, then <b>Create link</b> (or Copy link) and paste it here. famdash switches to the photos after ' + IDLE_MINUTES + ' minutes with no taps, or when you press the photo button at the top. A tap goes back to the calendar.</div>' +
-      '<label>Shared album link</label><input type="url" id="album" placeholder="https://photos.app.goo.gl/…" value="' + esc(ph.album) + '">' +
-      '<label>Show each photo for</label><select id="photoSecs">' + [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes']].map(function (o) {
+    html += sec('Photo mode', 'In Google Photos, open the album, tap Share, then <b>Create link</b> or <b>Copy link</b>, and paste it here. famdash switches to photos after ' + IDLE_MINUTES + ' minutes with no taps, or when you press the photo button. A tap goes back.',
+      lbl('Shared album link', 'album') + '<input type="url" id="album" placeholder="https://photos.app.goo.gl/…" value="' + esc(ph.album) + '">' +
+      lbl('Show each photo for', 'photoSecs') + '<select id="photoSecs">' + [[15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes']].map(function (o) {
         return '<option value="' + o[0] + '"' + (ph.seconds === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
-      }).join('') + '</select>';
-    html += '<div class="actions"><button class="btn" id="save">Save settings</button></div></form>' +
-      '<div class="panel" style="margin-bottom:14px"><h2>Siri and voice <a href="/voice">Set up</a></h2><div class="hint">Ask Siri for today\'s chores, add chores and check them off, and add events, from an iPad, iPhone or HomePod.</div></div>' +
-      '<div class="panel"><h2>Other screens</h2><div class="hint">Add <b>?tv=1</b> to the address for a TV (it rotates through each person), or <b>?eink=1</b> for a plain black and white look. The e-ink frame uses <b>/frame.png</b>, and <b>/frame.png?p=</b> plus a person\'s id shows one person (' + cfg.people.map(function (p) { return esc(p.id); }).join(', ') + ').</div></div></div>';
+      }).join('') + '</select>');
+
+    // E-ink frame
+    var fr = cfg.frame || { orient: 'portrait', mode: 'calendar' };
+    html += sec('E-ink frame', 'How the wall frame\'s picture is laid out.',
+      lbl('Hung') + seg([{ label: 'Portrait', attr: 'data-forient="portrait"', on: fr.orient !== 'landscape' }, { label: 'Landscape', attr: 'data-forient="landscape"', on: fr.orient === 'landscape' }]) +
+      lbl('Shows') + seg([{ label: 'Calendar', attr: 'data-fmode="calendar"', on: fr.mode !== 'photo' }, { label: 'Photo + 2 days', attr: 'data-fmode="photo"', on: fr.mode === 'photo' }]));
+
+    // Monthly race
+    var ym = todayStr().slice(0, 7), mname = MONTH[Number(ym.slice(5, 7)) - 1];
+    html += sec('Monthly race', 'Whoever builds the longest chore streak this month wins.',
+      lbl(mname + '\'s prize', 'prize') + '<input type="text" id="prize" maxlength="80" placeholder="Picks Friday dinner" value="' + esc((cfg.prizes || {})[ym] || '') + '">');
+
+    html += '<div class="savebar"><button class="btn wide" id="save">Save settings</button></div></form>' +
+      sec('Siri and voice', 'Ask Siri for today\'s chores, add chores and check them off, and add events, from an iPad, iPhone or HomePod.', '<a class="btn ghost wide" href="/voice">Set up Siri</a>') +
+      sec('Other screens', 'Add <b>?tv=1</b> to the address for a TV (it rotates through each person), or <b>?eink=1</b> for a plain black and white look. The e-ink frame uses <b>/frame.png</b>, and <b>/frame.png?p=</b> plus a person\'s id shows one person (' + cfg.people.map(function (p) { return esc(p.id); }).join(', ') + ').', '') +
+      '</div>';
     app.className = '';
     app.innerHTML = html;
     app.querySelectorAll('[data-cp]').forEach(function (b) {
@@ -846,15 +880,16 @@
       var box = document.getElementById('foundTrips');
       if (!box) return;
       var list = r.trips || [];
-      if (!list.length) { box.innerHTML = '<div class="hint">No trips found in your calendars in the next 6 months.</div>'; return; }
+      if (!list.length) { box.innerHTML = '<p class="hint">No trips found in your calendars in the next 6 months.</p>'; return; }
       box.innerHTML = list.map(function (t) {
         var o = cfg.tripOverrides[t.key] || {};
         var when = new Date(t.start + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) +
           (t.end ? ' to ' + new Date(t.end + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) : '');
-        return '<div class="triprow found' + (o.hidden ? ' hid' : '') + '"><input type="text" data-oname="' + esc(t.key) + '" maxlength="40" placeholder="' + esc(t.autoName) + '" value="' + esc(o.name || '') + '">' +
-          '<span class="tw">' + esc(when) + (t.bookings > 1 ? ' · ' + t.bookings + ' bookings' : '') + '</span>' +
-          '<label class="check" style="margin:0 0 8px"><input type="checkbox" data-ohide="' + esc(t.key) + '"' + (o.hidden ? ' checked' : '') + '> Hide</label></div>';
+        return '<div class="tcard' + (o.hidden ? ' hid' : '') + '"><div class="tline"><input type="text" data-oname="' + esc(t.key) + '" maxlength="40" placeholder="' + esc(t.autoName) + '" value="' + esc(o.name || '') + '" aria-label="Trip name">' +
+          '<label class="hidebox"><input type="checkbox" data-ohide="' + esc(t.key) + '"' + (o.hidden ? ' checked' : '') + '> Hide</label></div>' +
+          '<div class="tw">' + esc(when) + (t.bookings > 1 ? ' · ' + t.bookings + ' bookings' : '') + '</div></div>';
       }).join('');
+      box.insertAdjacentHTML('afterbegin', '<label class="lbl">Found in your calendars</label>');
     }).catch(function () { var box = document.getElementById('foundTrips'); if (box) box.innerHTML = ''; });
     document.getElementById('save').onclick = function () {
       readInputs(cfg);
