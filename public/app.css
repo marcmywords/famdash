@@ -618,3 +618,6 @@ body.saver,body.saver *{cursor:none!important}
    soft shade at the very top keeps the white clock and battery readable on the light pastel */
 body.standalone::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 14px);background:linear-gradient(to bottom,rgba(38,42,50,.26) 0,rgba(38,42,50,.14) 55%,rgba(38,42,50,0) 100%);pointer-events:none;z-index:9}
 body.standalone.in-photos::before{display:none}
+/* settings button: Phosphor gear, the same size as the weather icon, centred in the circle */
+.gear.settings-btn{color:#5d5866}
+.gear.settings-btn svg{width:24px;height:24px;display:block}
