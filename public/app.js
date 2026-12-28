@@ -251,7 +251,7 @@
     var ids = d.choreDays[today] || [];
     var done = d.done[today] || {};
     var people = person(state.person) ? [person(state.person)] : d.people;
-    var html = (person(state.person) ? streakHero(person(state.person)) : '') + '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
+    var html = (person(state.person) ? streakHero(person(state.person)) : familyHero()) + '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
@@ -343,10 +343,11 @@
       var doneMap = state.data.done[date] = state.data.done[date] || {};
       var nowDone = !doneMap[id], by = t.getAttribute('data-by');
       var wasFinished = date === state.data.today && streakOf(by).finished;
+      var famWas = familyStreak().finished;
       if (nowDone) doneMap[id] = { by: by }; else delete doneMap[id];
       state.justChecked = nowDone ? id + '@' + date : null;
       if (nowDone && date === state.data.today && !wasFinished && streakOf(by).finished) {
-        state.celebrate = { pid: by };
+        state.celebrate = { pid: person(state.person) ? by : (!famWas && familyStreak().finished ? '_family' : by) };
         setTimeout(function () { state.celebrate = null; }, 2200);
       }
       renderDashboard();
@@ -374,17 +375,60 @@
   }
 
   /* ---------- streaks ---------- */
-  var flameN = 0;
   // An original layered flame: outer tongue in the person's colour, a lighter middle, a warm core.
+  // Our own flame: one bold rounded shape with a warm core. Flat fills, no gradients.
   function flameSvg(size, lit) {
-    var id = 'fl' + (++flameN);
-    return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 40" width="' + size + '" height="' + Math.round(size * 1.25) + '" aria-hidden="true">' +
-      '<defs><linearGradient id="' + id + 'o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fl-a)"/><stop offset="1" style="stop-color:var(--fl-b)"/></linearGradient>' +
-      '<linearGradient id="' + id + 'i" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--fl-c)"/><stop offset="1" style="stop-color:var(--fl-d)"/></linearGradient></defs>' +
-      '<g class="fo"><path fill="url(#' + id + 'o)" d="M17 1.5c1.2 6.8 9.5 11 9.5 22.3C26.5 32.2 21.6 38.5 16 38.5S5.5 33.4 5.5 25.8c0-5.6 2.8-9.6 6-12.8-.2 3.6.8 6.4 3 7.6C13.6 13.8 14.4 7 17 1.5z"/></g>' +
-      '<g class="fi"><path fill="url(#' + id + 'i)" d="M16.6 17c.8 4.4 5.6 6.8 5.6 12.6 0 4.6-2.7 7.9-6.2 7.9s-6.2-3.1-6.2-7.2c0-3.3 1.7-5.4 3.6-7 .1 2 .7 3.4 2 4-.6-3.6-.1-7.1 1.2-10.3z"/></g>' +
-      '<ellipse class="fc" cx="16" cy="32.6" rx="3.1" ry="4" fill="#fffaf0"/></svg>';
+    return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 36" width="' + size + '" height="' + Math.round(size * 1.125) + '" aria-hidden="true">' +
+      '<g class="fo"><path class="fo1" stroke-linejoin="round" stroke-width="2.4" d="M18.5 2.5C22.8 7.6 28 13.4 28 21.6 28 28.7 22.7 33.5 16 33.5S4 28.7 4 21.9c0-4.6 2-8.2 4.8-10.6.3 3 1.4 4.9 3.3 5.7-.2-5.6 2.1-10.6 6.4-14.5Z"/>' +
+      '<g class="fi"><path class="fi1" d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z"/></g></g></svg>';
   }
+  var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // This week, Monday to Sunday: a filled check for a full day, a shield for a saved day,
+  // a hollow ring for a missed day, a faint dot for no chores, a light outline ahead.
+  function weekRow(id, hist, todayCode) {
+    var d = state.data, today = d.today, dow = dowOf(today), mon = addDaysYmd(today, -((dow + 6) % 7));
+    var intro = !(state.weekShown || {})[id];
+    state.weekShown = state.weekShown || {};
+    state.weekShown[id] = true;
+    var html = '<div class="wkrow' + (intro ? ' intro' : '') + '">';
+    for (var i = 0; i < 7; i++) {
+      var date = addDaysYmd(mon, i), code = date === today ? todayCode : date > today ? 'ahead' : (hist[date] || 'none');
+      var cls = { f: 'full', s: 'saved', m: 'miss', none: 'none', ahead: 'ahead', open: 'open' }[code] || 'none';
+      var cel = date === today && code === 'f' && state.celebrate && state.celebrate.pid === id ? ' popin' : '';
+      html += '<span class="wk ' + cls + (date === today ? ' today' : '') + cel + '" style="--i:' + i + '"><small>' + DAY[dowOf(date)].slice(0, 2) + '</small><i>' +
+        (cls === 'full' ? CHECK : cls === 'saved' ? SHIELD : '') + '</i></span>';
+    }
+    return html + '</div>';
+  }
+  function addDaysYmd(ymd, n) {
+    var t = new Date(ymd + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n);
+    return t.toISOString().slice(0, 10);
+  }
+  function familyStreak() {
+    var d = state.data, s = (d.streaks || {})._family || { base: 0, best: 0, hist: {} };
+    var rows = d.people.map(function (p) { var st = choreStats(p.id); return { p: p, due: st.total, done: st.done, ok: st.total > 0 && st.done === st.total }; });
+    var due = rows.filter(function (r) { return r.due; });
+    var finished = due.length > 0 && due.every(function (r) { return r.ok; });
+    var count = s.base + (finished ? 1 : 0);
+    return { count: count, best: Math.max(s.best || 0, count), finished: finished, rows: rows, due: due, hist: s.hist || {},
+      lit: finished || (!due.length && s.base > 0), left: due.filter(function (r) { return !r.ok; }) };
+  }
+  function familyHero() {
+    var d = state.data;
+    if (!d.chores.some(function (c) { return c.freq !== 'bonus'; })) return '';
+    var k = familyStreak();
+    var cel = state.celebrate && state.celebrate.pid === '_family' ? ' celebrate' : '';
+    var msg = !k.due.length ? (k.count ? 'No chores today. The family streak is safe.' : 'No chores today.')
+      : k.finished ? 'Everyone is done. The family streak keeps going!'
+      : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one to finish.' : k.left.length + ' people still have chores to finish.');
+    var who = k.due.map(function (r) { return '<span class="fwho' + (r.ok ? ' ok' : '') + '" title="' + esc(r.p.name) + (r.ok ? ' is done' : ' has chores left') + '">' + avatar(r.p) + '</span>'; }).join('');
+    return '<div class="panel hero fam' + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
+      '<div class="hero-txt"><div class="hero-n"><b class="' + (cel ? 'tick' : '') + '">' + k.count + '</b> day family streak</div><div class="hero-msg">' + msg + '</div>' +
+      (who ? '<div class="fwhos">' + who + '</div>' : '') + '</div></div>' +
+      weekRow('_family', k.hist, k.finished ? 'f' : 'open') +
+      (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') + '</div>';
+  }
+  function sparks() { return '<i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>'; }
   var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
   function tripText(t) {
     if (!t) return '';
@@ -430,12 +474,13 @@
     var msg = k.due === 0 ? (k.count ? 'No chores today. Your streak is safe.' : 'No chores today.')
       : k.finished ? 'All done today. Nice work!'
       : 'Finish ' + (k.due - k.done === 1 ? 'your last chore' : 'your ' + (k.due - k.done) + ' chores') + ' to ' + (k.count ? 'keep your streak going.' : 'start a streak.');
-    var pct = k.due ? Math.round(k.done / k.due * 100) : 0;
-    return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-flame">' + flameSvg(54, k.lit) + '<i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i></div>' +
-      '<div class="hero-txt"><div class="hero-n"><b>' + k.count + '</b> day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
-      (k.shields ? '<div class="hero-sub">' + k.shields + ' shield' + (k.shields === 1 ? '' : 's') + ': a missed day won\'t break your streak.</div>' : '') +
-      (k.due ? '<div class="hbar' + (k.finished ? ' full' : '') + '"><span style="width:' + pct + '%"></span></div><div class="hero-sub">' + k.done + ' of ' + k.due + ' done today' + (k.best > k.count ? ' · best ' + k.best : '') + '</div>' : (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '')) +
-      '</div></div>';
+    var s = (state.data.streaks || {})[p.id] || {};
+    return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
+      '<div class="hero-txt"><div class="hero-n"><b class="' + (cel ? 'tick' : '') + '">' + k.count + '</b> day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
+      (k.shields ? '<div class="hero-sub">' + k.shields + ' shield' + (k.shields === 1 ? '' : 's') + ': a missed day won\'t break your streak.</div>' : '') + '</div></div>' +
+      weekRow(p.id, s.hist || {}, k.due === 0 ? 'none' : k.finished ? 'f' : 'open') +
+      (k.due ? '<div class="hero-sub">' + k.done + ' of ' + k.due + ' done today' + (k.best > k.count ? ' · best ' + k.best : '') + '</div>' : (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '')) +
+      '</div>';
   }
 
   function monthName(ym) { return MONTH[Number(ym.slice(5, 7)) - 1]; }
@@ -518,6 +563,9 @@
     d.streaks[ps[1].id] = { base: 11, best: 11, shields: 1, run: 11, monthBest: 11, monthDays: 24 };
     d.streaks[ps[2].id] = { base: 6, best: 14, shields: 2, run: 6, monthBest: 9, monthDays: 22 };
     d.streaks[ps[3].id] = { base: 0, best: 2, shields: 0, run: 0, monthBest: 2, monthDays: 9 };
+    var hist = function (codes) { var h = {}; codes.split('').forEach(function (c, i) { if (c !== '-') h[addDays(t, -(codes.length - i))] = c; }); return h; };
+    d.streaks[ps[0].id].hist = hist('mfff'); d.streaks[ps[1].id].hist = hist('ffff'); d.streaks[ps[2].id].hist = hist('fsff'); d.streaks[ps[3].id].hist = hist('ffmm');
+    d.streaks._family = { base: 4, best: 12, hist: hist('mfff') };
     d.bonus = [{ id: 'b1', title: 'Wash the car', people: [], freq: 'bonus' }, { id: 'b2', title: 'Clean out the garage', people: [], freq: 'bonus' }, { id: 'b3', title: 'Pull weeds', people: [], freq: 'bonus', again: true }];
     d.bonusToday = [];
     d.prizes = {}; d.prizes[t.slice(0, 7)] = 'Picks Friday movie night';

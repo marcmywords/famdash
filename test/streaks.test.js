@@ -47,3 +47,26 @@ test('the month race only counts days inside the month', async () => {
   assert.equal(s.people.a.run, 1);
   assert.deepEqual(s.people.a.lastMonth, { month: '2026-12', best: 12, days: 12 });
 });
+
+test('family streak needs everyone with chores to finish, and ignores shields', async () => {
+  const { advanceTo } = await import('../src/streaks.js');
+  const people = [{ id: 'a' }, { id: 'b' }];
+  const chores = [
+    { id: 'c1', freq: 'daily', people: ['a'], start: '2027-01-01' },
+    { id: 'c2', freq: 'daily', people: ['b'], start: '2027-01-01' },
+  ];
+  const done = {
+    '2027-01-01': { c1: 1, c2: 1 },
+    '2027-01-02': { c1: 1, c2: 1 },
+    '2027-01-03': { c1: 1 },
+    '2027-01-04': { c1: 1, c2: 1 },
+  };
+  // b earns a shield on day 1, so b's own streak survives day 3, but the family's doesn't.
+  const earned = (d, pid) => (d === '2027-01-01' && pid === 'b' ? 1 : 0);
+  const st = await advanceTo({ through: '', people: {} }, chores, people, '2027-01-04', async (d) => done[d], earned);
+  assert.equal(st.family.streak, 1);
+  assert.equal(st.family.best, 2);
+  assert.equal(st.family.hist['2027-01-03'], 'm');
+  assert.equal(st.people.b.streak, 3);
+  assert.equal(st.people.b.hist['2027-01-03'], 's');
+});

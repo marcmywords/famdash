@@ -7,6 +7,10 @@
 // The month is won by the longest streak built inside that month (days before the 1st
 // don't count), with the most full days that month as the tiebreak.
 //
+// The family streak keeps going for each day that everyone who had chores finished them
+// all. Shields don't apply to it: they save a person's own streak, not the family's.
+// The last two weeks of results are kept per person and for the family, for the week row.
+//
 // State is kept through yesterday and moved forward a day at a time, so history isn't
 // re-read and editing chores later doesn't rewrite the past. Today is added by the
 // browser the moment the last box is ticked.
@@ -32,9 +36,30 @@ export function rollMonth(ps, date) {
   return { ...ps, month, run: 0, monthBest: 0, monthDays: 0, lastMonth };
 }
 
-export function advanceDay(ps, status, earned) {
+const HIST_DAYS = 14;
+export function addHist(hist, date, code) {
+  const out = { ...(hist || {}), [date]: code };
+  const cut = addDays(date, -(HIST_DAYS - 1));
+  for (const k of Object.keys(out)) if (k < cut) delete out[k];
+  return out;
+}
+
+export const freshFamily = () => ({ streak: 0, best: 0, hist: {} });
+
+// statuses: { pid: {due, done} } for one day.
+export function advanceFamily(fam, statuses, date) {
+  const list = Object.values(statuses).filter((s) => s.due);
+  if (!list.length) return fam;
+  const full = list.every((s) => s.done === s.due);
+  const streak = full ? fam.streak + 1 : 0;
+  return { streak, best: Math.max(fam.best, streak), hist: addHist(fam.hist, date, full ? 'f' : 'm') };
+}
+
+export function advanceDay(ps, status, earned, date) {
   const next = { ...ps };
   if (status.due) {
+    const code = status.done === status.due ? 'f' : next.shields > 0 ? 's' : 'm';
+    if (date) next.hist = addHist(next.hist, date, code);
     if (status.done === status.due) {
       next.streak += 1;
       next.run += 1;
@@ -58,7 +83,7 @@ export function advanceDay(ps, status, earned) {
 export async function advanceTo(state, chores, people, through, getDone, earnedOn, maxDays = 400) {
   const starts = chores.filter((c) => c.freq !== 'bonus').map((c) => c.start || c.date).filter(Boolean).sort();
   let date = state.through ? addDays(state.through, 1) : addDays(starts[0] || through, -1);
-  const out = { through: state.through, people: { ...state.people } };
+  const out = { through: state.through, people: { ...state.people }, family: state.family || freshFamily() };
   for (const p of people) out.people[p.id] ||= fresh();
   for (let i = 0; date <= through && i < maxDays; i++, date = addDays(date, 1)) {
     const statuses = {};
@@ -67,8 +92,10 @@ export async function advanceTo(state, chores, people, through, getDone, earnedO
     const doneMap = anyDue ? (await getDone(date)) || {} : {};
     for (const p of people) {
       const s = anyDue ? dayStatus(chores, doneMap, p.id, date) : statuses[p.id];
-      out.people[p.id] = advanceDay(rollMonth(out.people[p.id], date), s, earnedOn(date, p.id));
+      statuses[p.id] = s;
+      out.people[p.id] = advanceDay(rollMonth(out.people[p.id], date), s, earnedOn(date, p.id), date);
     }
+    out.family = advanceFamily(out.family, statuses, date);
     out.through = date;
   }
   if (!out.through) out.through = through;
@@ -80,10 +107,21 @@ export async function getStreaks(env, chores, people, today) {
   const log = (await env.FAMDASH.get('bonuslog', 'json')) || [];
   const earnedOn = (date, pid) => log.filter((e) => e.date === date && e.pid === pid).length;
   let state = (await env.FAMDASH.get('streakstate', 'json')) || { through: '', people: {} };
-  if (!state.through || state.through < yesterday || people.some((p) => !state.people[p.id])) {
-    state = await advanceTo(state, chores, people, yesterday, (d) => env.FAMDASH.get(`done:${d}`, 'json'), earnedOn);
-    await env.FAMDASH.put('streakstate', JSON.stringify(state));
+  const getDone = (d) => env.FAMDASH.get(`done:${d}`, 'json');
+  let dirty = false;
+  if (!state.family && state.through) {
+    // First run with family streaks: rebuild the family streak and the week history from the start.
+    // People's own streaks stay as they were.
+    const re = await advanceTo({ through: '', people: {} }, chores, people, state.through || yesterday, getDone, earnedOn);
+    state = { ...state, family: re.family, people: { ...state.people } };
+    for (const p of people) if (state.people[p.id] && re.people[p.id]) state.people[p.id] = { ...state.people[p.id], hist: re.people[p.id].hist || {} };
+    dirty = true;
   }
+  if (!state.through || state.through < yesterday || people.some((p) => !state.people[p.id])) {
+    state = await advanceTo(state, chores, people, yesterday, getDone, earnedOn);
+    dirty = true;
+  }
+  if (dirty) await env.FAMDASH.put('streakstate', JSON.stringify(state));
   const out = {};
   for (const p of people) {
     const ps = rollMonth(state.people[p.id] || fresh(), today);
@@ -91,7 +129,10 @@ export async function getStreaks(env, chores, people, today) {
       base: ps.streak, best: ps.best, saved: ps.saved,
       shields: Math.min(MAX_SHIELDS, ps.shields + earnedOn(today, p.id)),
       month: ps.month, run: ps.run, monthBest: ps.monthBest, monthDays: ps.monthDays, lastMonth: ps.lastMonth,
+      hist: ps.hist || {},
     };
   }
+  const fam = state.family || freshFamily();
+  out._family = { base: fam.streak, best: fam.best, hist: fam.hist || {} };
   return out;
 }

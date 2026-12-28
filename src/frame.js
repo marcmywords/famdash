@@ -69,7 +69,7 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
     const sk = (data.streaks || {})[p.id] || { base: 0 };
     const streak = sk.base + (list.length && n === list.length ? 1 : 0);
     const lit = (list.length && n === list.length) || (!list.length && sk.base > 0);
-    const flame = `<svg class="fl" viewBox="0 0 32 40" width="18" height="22"><path d="M17 1.5c1.2 6.8 9.5 11 9.5 22.3C26.5 32.2 21.6 38.5 16 38.5S5.5 33.4 5.5 25.8c0-5.6 2.8-9.6 6-12.8-.2 3.6.8 6.4 3 7.6C13.6 13.8 14.4 7 17 1.5z" fill="${lit ? fillOf(p.color) : '#fff'}" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M16.6 17c.8 4.4 5.6 6.8 5.6 12.6 0 4.6-2.7 7.9-6.2 7.9s-6.2-3.1-6.2-7.2c0-3.3 1.7-5.4 3.6-7 .1 2 .7 3.4 2 4-.6-3.6-.1-7.1 1.2-10.3z" fill="${lit ? INK.yellow : '#fff'}" stroke="#000" stroke-width="1.5"/></svg>`;
+    const flame = `<svg class="fl" viewBox="0 0 32 36" width="18" height="20"><path d="M18.5 2.5C22.8 7.6 28 13.4 28 21.6 28 28.7 22.7 33.5 16 33.5S4 28.7 4 21.9c0-4.6 2-8.2 4.8-10.6.3 3 1.4 4.9 3.3 5.7-.2-5.6 2.1-10.6 6.4-14.5Z" fill="${lit ? INK.red : '#fff'}" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z" fill="${lit ? INK.yellow : '#fff'}" stroke="#000" stroke-width="1.5"/></svg>`;
     return `<div class="pcard${person === p.id ? ' on' : ''}">${avatar(p, 46, key)}<div class="pcw"><div class="pcl"><b>${esc(p.name)}</b><span class="stk">${streak ? flame + streak : ''}</span><span>${list.length ? `${n}/${list.length}` : ''}</span></div>
       <div class="pbar"><i style="width:${pct}%;background:${fillOf(p.color)}"></i></div></div></div>`;
   }).join('');
