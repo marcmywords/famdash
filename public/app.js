@@ -655,6 +655,20 @@
     });
   }
   // Place the crop so the focus sits a little above the middle, since the strip covers the bottom.
+  // Where to put the subject in photo mode: the middle of the clear part of the screen,
+  // above the blurred strip with the clock and week, so faces stay out of the blur.
+  function clearTarget(el, H) {
+    var root = el.closest && el.closest('.photomode');
+    var info = root && root.querySelector('.pm-info'), blur = root && root.querySelector('.pm-blur');
+    var top = H;
+    [info, blur].forEach(function (x) {
+      if (!x) return;
+      var r = x.getBoundingClientRect();
+      if (r.height > 0 && r.top > 0) top = Math.min(top, r.top);
+    });
+    var t = (top / H) * 0.48;
+    return Math.max(0.24, Math.min(0.45, t));
+  }
   function placeCrop(el, p, f, targetY) {
     var box = el.parentNode && el.parentNode.getBoundingClientRect ? el.parentNode.getBoundingClientRect() : null;
     var W = box && box.width ? box.width : window.innerWidth, H = box && box.height ? box.height : window.innerHeight, aspect = p.w && p.h ? p.w / p.h : 1.5;
@@ -666,12 +680,13 @@
       var off = Math.min(extra, Math.max(0, focus * img - box * target));
       return off / extra * 100;
     }
-    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, targetY || 0.4).toFixed(1) + '%';
+    var ty = targetY || clearTarget(el, H);
+    el.style.objectPosition = pos(f.x, iw, W, 0.5).toFixed(1) + '% ' + pos(f.y, ih, H, ty).toFixed(1) + '%';
     el._focus = f; el._photo = p; el._ty = targetY;
   }
   window.addEventListener('resize', function () {
     if (!photo.on || !photo.el) return;
-    photo.el.querySelectorAll('.pm-img').forEach(function (im) { if (im._focus) placeCrop(im, im._photo, im._focus); });
+    photo.el.querySelectorAll('.pm-img').forEach(function (im) { if (im._focus) placeCrop(im, im._photo, im._focus, im._ty); });
   });
 
   /* A photo card on the dashboard that shows the album too. It lives outside the

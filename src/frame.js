@@ -214,7 +214,7 @@ export function photoFrameHtml(data, photo, { portrait = false } = {}) {
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#fff;color:#000;font-family:"Nunito",sans-serif}
-.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
 .band{position:absolute;left:24px;right:24px;bottom:24px;background:#fff;border:3px solid #000;border-radius:28px;padding:20px 26px}
 .bt{display:flex;align-items:center;gap:18px;margin-bottom:12px}
 .bt h1{margin:0;font-family:"Fraunces",serif;font-weight:600;font-size:40px}
@@ -261,7 +261,8 @@ export async function renderFrame(env, url, dashboardData, albumPhotos) {
     const list = albumPhotos ? await albumPhotos().catch(() => []) : [];
     const every = Math.min(3600, Math.max(60, Number(url.searchParams.get('maxAge')) || 600));
     const pick = list.length ? list[Math.floor(Date.now() / (every * 1000)) % list.length] : null;
-    const photo = pick ? `${pick.u}=w${portrait ? 1200 : 1600}-h${portrait ? 1600 : 1200}-c` : '';
+    // Uncropped, so the page can keep the subject above the white band.
+    const photo = pick ? `${pick.u}=w${portrait ? 1600 : 2000}-h${portrait ? 1600 : 2000}` : '';
     return new Response(photoFrameHtml(data, photo, { portrait }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
   const html = frameHtml(data, {
