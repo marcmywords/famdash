@@ -741,10 +741,9 @@
     var tz = d.tz, today = d.today, nowMs = Date.now();
     var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/, '');
     var ampm = /PM/.test(new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric' })) ? 'pm' : 'am';
-    var dateLine = new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' });
     var w0 = (d.weather.days || [])[0], n = d.weather.now;
-    var wx = n ? '<div class="pm-wx">' + (n.line || '') + '<div class="pm-wxt"><div class="pm-temp">' + n.temp + '°</div>' +
-      '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div></div>' : '';
+    var wx = n ? '<div class="pm-wx"><div class="pm-now">' + (n.line || '') + '<span class="pm-temp">' + n.temp + '°</span></div>' +
+      '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div>' : '';
     function evLine(e) {
       var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
       return '<li><i class="pm-dot pc-' + esc(c) + '"></i><span class="pm-ev"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</span></li>';
@@ -760,14 +759,14 @@
     var days = d.dates.slice(0, 7).map(function (date, i) {
       var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
       return '<div class="pm-day' + (i === 0 ? ' today' : '') + '">' +
-        '<div class="pm-dh"><span class="pm-dn">' + (i === 0 ? 'Today' : DAY[dowOf(date)]) + '</span>' +
-        (w2 ? '<span class="pm-dwx">' + (w2.line || '') + '<b>' + (w2.high != null ? w2.high + '°' : '') + '</b><em>' + (w2.low != null ? w2.low + '°' : '') + '</em></span>' : '') + '</div>' +
+        '<div class="pm-dh"><span class="pm-dn">' + DAY[dowOf(date)] + '</span><span class="pm-dd">' + parseInt(date.slice(8), 10) + '</span></div>' +
+        (w2 ? '<div class="pm-dwx">' + (w2.line || '') + '<b>' + (w2.high != null ? w2.high + '°' : '') + '</b><em>' + (w2.low != null ? w2.low + '°' : '') + '</em></div>' : '') +
         '<ul>' + (evs.slice(0, 2).map(evLine).join('') || '<li class="pm-free">Free</li>') + '</ul>' +
         (evs.length > 2 ? '<div class="pm-more">+' + (evs.length - 2) + ' more</div>' : '') +
         (meal ? '<div class="pm-meal">' + (d.weather.forkSvg || '') + '<span>' + esc(meal.title) + '</span></div>' : '') + '</div>';
     }).join('');
     photo.el.querySelector('.pm-info').innerHTML =
-      '<div class="pm-top"><div class="pm-clock"><div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div><div class="pm-date">' + esc(dateLine) + '</div></div>' + wx + '</div>' +
+      '<div class="pm-top"><div class="pm-clock"><div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div></div>' + wx + '</div>' +
       '<div class="pm-week">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
