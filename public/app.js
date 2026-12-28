@@ -87,6 +87,16 @@
     var sp = s.slice(-2) === en.slice(-2) ? s.slice(0, -3) : s;
     return sp + ' – ' + en;
   }
+  // Google Calendar's own event colours, so a calendar here can match its colour there.
+  var GCOLORS = [['Tomato', '#d50000'], ['Flamingo', '#e67c73'], ['Tangerine', '#f4511e'], ['Banana', '#f6bf26'], ['Sage', '#33b679'], ['Basil', '#0b8043'],
+    ['Peacock', '#039be5'], ['Blueberry', '#3f51b5'], ['Lavender', '#7986cb'], ['Grape', '#8e24aa'], ['Graphite', '#616161'], ['Cocoa', '#795548']];
+  var PERSON_HEX = { blue: '#4a90e2', red: '#ec6a9a', green: '#36b5a8', yellow: '#f2b705', orange: '#f28c38', purple: '#a26ad8', black: '#ffffff' };
+  function calColor(ev) {
+    var c = (state.data.calendars || []).find(function (x) { return x.id === ev.calendarId; });
+    if (c && c.color) return c.color;
+    var ps = personsFor(ev);
+    return ps.length === 1 ? PERSON_HEX[ps[0].color] || '#ffffff' : '#ffffff';
+  }
   function personsFor(ev) {
     var ids = calPeople(ev.calendarId);
     if (ids.indexOf('all') >= 0) return [];
@@ -793,8 +803,7 @@
     var wx = n ? '<div class="pm-wx"><div class="pm-now">' + (n.line || '') + '<span class="pm-temp">' + n.temp + '°</span></div>' +
       '<div class="pm-cond">' + esc(n.text) + (w0 && w0.high != null ? '<span>H ' + w0.high + '° · L ' + (w0.low != null ? w0.low : '–') + '°</span>' : '') + '</div></div>' : '';
     function evLine(e) {
-      var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
-      return '<li><i class="pm-dot pc-' + esc(c) + '"></i><span class="pm-ev"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</span></li>';
+      return '<li class="pm-chip" style="--ec:' + esc(calColor(e)) + '"><span class="pm-et">' + esc(e.title) + '</span>' + (e.allDay ? '' : '<span class="pm-t">' + esc(fmtTime(e.start, tz)) + '</span>') + '</li>';
     }
     function dayEvents(date, onlyAhead) {
       return d.events.filter(function (e) {
@@ -807,7 +816,7 @@
     var days = d.dates.slice(0, 7).map(function (date, i) {
       var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
       return '<div class="pm-day' + (i === 0 ? ' today' : '') + '">' +
-        '<div class="pm-dh"><span class="pm-dn">' + DAY[dowOf(date)] + '</span><span class="pm-dd">' + parseInt(date.slice(8), 10) + '</span></div>' +
+        '<div class="pm-dh"><span class="pm-dd">' + parseInt(date.slice(8), 10) + '</span><span class="pm-dn">' + DAY[dowOf(date)] + '</span></div>' +
         (w2 ? '<div class="pm-dwx">' + (w2.line || '') + '<b>' + (w2.high != null ? w2.high + '°' : '') + '</b><em>' + (w2.low != null ? w2.low + '°' : '') + '</em></div>' : '') +
         '<ul>' + (evs.slice(0, 2).map(evLine).join('') || '<li class="pm-free">Free</li>') + '</ul>' +
         (evs.length > 2 ? '<div class="pm-more">+' + (evs.length - 2) + ' more</div>' : '') +
@@ -989,6 +998,8 @@
       cals += '<div class="calcard"><div class="calhead"><b>' + esc(c.name) + '</b>' +
         (c.connected ? '<span class="badge ok">Connected</span>' : '<span class="badge no">Not connected</span>') + '</div>' +
         '<input type="url" data-curl="' + i + '" aria-label="' + esc(c.name) + ' calendar address" placeholder="' + (c.connected ? 'Paste a new address to replace it' : 'Paste the secret iCal address') + '">' +
+        lbl('Colour') + '<div class="gcolors"><button type="button" class="gc auto' + (c.color ? '' : ' on') + '" data-cc="' + i + ':" title="Person colour">Auto</button>' +
+        GCOLORS.map(function (g) { return '<button type="button" class="gc' + (c.color === g[1] ? ' on' : '') + '" data-cc="' + i + ':' + g[1] + '" title="' + g[0] + '" aria-label="' + g[0] + '" style="--g:' + g[1] + '"></button>'; }).join('') + '</div>' +
         lbl('Shows for') + '<div class="whoseg" style="grid-template-columns:repeat(' + (cfg.people.length + 1) + ',1fr)">' +
         '<button type="button" class="wseg' + (all ? ' on' : '') + '" data-cp="' + i + ':all">' + EVERY + '<span>Everyone</span></button>' +
         cfg.people.map(function (p) {
@@ -1048,6 +1059,13 @@
       '</div>';
     app.className = '';
     app.innerHTML = html;
+    app.querySelectorAll('[data-cc]').forEach(function (b) {
+      b.onclick = function () {
+        var parts = b.getAttribute('data-cc').split(':');
+        cfg.calendars[Number(parts[0])].color = parts[1];
+        readInputs(cfg); drawSettings(cfg);
+      };
+    });
     app.querySelectorAll('[data-cp]').forEach(function (b) {
       b.onclick = function () {
         var parts = b.getAttribute('data-cp').split(':'), c = cfg.calendars[Number(parts[0])], id = parts[1];

@@ -82,6 +82,7 @@ export function mergeSettings(cfg, input) {
         id,
         name: String(c.name || '').trim().slice(0, 30) || `Calendar ${i + 1}`,
         people: Array.isArray(c.people) && c.people.length ? c.people.map(String) : ['all'],
+        color: /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color.toLowerCase() : '',
         url,
       };
     });
