@@ -3,6 +3,7 @@
 // /frame       -> the HTML page (also fine for a TV or anything that just shows a page)
 // /frame.png   -> a PNG of that page, made with Cloudflare Browser Rendering
 import { weatherSvg } from './icons.js';
+import { framesOf } from './config.js';
 import { addDays, dow } from './dates.js';
 
 const INK = { black: '#000000', white: '#ffffff', red: '#e00000', yellow: '#ffd400', blue: '#0050ff', green: '#00a040', orange: '#e00000', purple: '#0050ff' };
@@ -240,12 +241,16 @@ ${t ? `<span class="trip${t.phase === 'pack' ? ' pack' : ''}">${esc(tripTxt)}${t
 
 async function frameChoice(env, url) {
   const cfg = (await env.FAMDASH.get('config', 'json')) || {};
-  const f = cfg.frame || {};
+  const frames = framesOf(cfg);
+  const fid = (url.searchParams.get('f') || '').toLowerCase();
+  const f = frames.find((x) => x.id === fid) || frames[0];
   const o = url.searchParams.get('orient');
   const portrait = o ? o === 'portrait' : (f.orient || 'portrait') === 'portrait';
   const pm = url.searchParams.get('photo');
   const photo = pm ? pm === '1' : f.mode === 'photo' && Boolean(cfg.photos && cfg.photos.album);
-  return { portrait, photo };
+  const pp = url.searchParams.get('p');
+  const person = (pp != null ? pp : f.view === 'family' ? '' : f.view || '').replace(/[^\w-]/g, '');
+  return { portrait, photo, person, frameId: f.id };
 }
 
 export async function renderFrame(env, url, dashboardData, albumPhotos) {
@@ -260,7 +265,7 @@ export async function renderFrame(env, url, dashboardData, albumPhotos) {
     return new Response(photoFrameHtml(data, photo, { portrait }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   }
   const html = frameHtml(data, {
-    person: url.searchParams.get('p') || '',
+    person: choice.person,
     portrait: choice.portrait,
     key: url.searchParams.get('key') || '',
   });
@@ -269,9 +274,8 @@ export async function renderFrame(env, url, dashboardData, albumPhotos) {
 
 export async function renderFramePng(env, url, key, ctx) {
   if (!env.BROWSER) return new Response('Picture rendering is not set up (no BROWSER binding).', { status: 501 });
-  const person = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '');
-  const { portrait, photo: photoMode } = await frameChoice(env, url);
-  const cacheKey = `framepng:${photoMode ? 'photo' : person || 'family'}:${portrait ? 'p' : 'l'}`;
+  const { portrait, photo: photoMode, person, frameId } = await frameChoice(env, url);
+  const cacheKey = `framepng:${frameId}:${photoMode ? 'photo' : person || 'family'}:${portrait ? 'p' : 'l'}`;
   const maxAge = Math.min(3600, Math.max(60, Number(url.searchParams.get('maxAge')) || 600));
   const { value, metadata } = await env.FAMDASH.getWithMetadata(cacheKey, 'arrayBuffer');
   if (value && metadata && Date.now() - metadata.at < maxAge * 1000) {
@@ -283,7 +287,8 @@ export async function renderFramePng(env, url, key, ctx) {
     const page = await browser.newPage();
     await page.setViewport({ width: portrait ? 1200 : 1600, height: portrait ? 1600 : 1200, deviceScaleFactor: 1 });
     const target = new URL('/frame', url.origin);
-    if (person) target.searchParams.set('p', person);
+    target.searchParams.set('f', frameId);
+    target.searchParams.set('p', person);
     target.searchParams.set('orient', portrait ? 'portrait' : 'landscape');
     target.searchParams.set('photo', photoMode ? '1' : '0');
     if (photoMode) { target.searchParams.set('maxAge', String(maxAge)); }

@@ -20,6 +20,16 @@ import { cleanTrips, cleanOverrides } from './trips.js';
 
 export const PHOTO_SECONDS = [15, 30, 60, 120, 300];
 
+// The wall frames. Each has its own layout; its picture address names it with ?f=.
+export function framesOf(cfg) {
+  if (Array.isArray(cfg.frames) && cfg.frames.length) return cfg.frames;
+  const old = cfg.frame || {};
+  return [
+    { id: 'kitchen', name: 'Kitchen', orient: old.orient || 'portrait', mode: old.mode || 'calendar', view: 'family' },
+    { id: 'upstairs', name: 'Upstairs', orient: 'portrait', mode: 'calendar', view: 'family' },
+  ];
+}
+
 export const COLORS = ['blue', 'red', 'green', 'yellow', 'orange', 'purple', 'black'];
 
 export async function loadConfig(env) {
@@ -36,7 +46,7 @@ export function publicConfig(cfg) {
     people: cfg.people,
     calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
     prizes: cfg.prizes || {},
-    frame: { orient: (cfg.frame && cfg.frame.orient) || 'portrait', mode: (cfg.frame && cfg.frame.mode) || 'calendar' },
+    frames: framesOf(cfg),
     trips: cfg.trips || [],
     tripOverrides: cfg.tripOverrides || {},
     packDays: cfg.packDays ?? 7,
@@ -80,8 +90,19 @@ export function mergeSettings(cfg, input) {
     const prizes = { ...(cfg.prizes || {}), [input.prizeMonth]: input.prize.trim().slice(0, 80) };
     next.prizes = Object.fromEntries(Object.entries(prizes).sort().slice(-6));
   }
-  if (input.frame && typeof input.frame === 'object') {
-    next.frame = { orient: input.frame.orient === 'landscape' ? 'landscape' : 'portrait', mode: input.frame.mode === 'photo' ? 'photo' : 'calendar' };
+  if (Array.isArray(input.frames)) {
+    const ids = new Set();
+    next.frames = input.frames.slice(0, 4).map((f, i) => {
+      let id = slug(f.id || f.name) || `frame${i + 1}`;
+      while (ids.has(id)) id += '2';
+      ids.add(id);
+      const view = f.view === 'everyone' || next.people.some((p) => p.id === f.view) ? f.view : 'family';
+      return {
+        id, name: String(f.name || '').trim().slice(0, 20) || `Frame ${i + 1}`,
+        orient: f.orient === 'landscape' ? 'landscape' : 'portrait',
+        mode: f.mode === 'photo' ? 'photo' : 'calendar', view,
+      };
+    });
   }
   if (Array.isArray(input.trips)) next.trips = cleanTrips(input.trips);
   if (input.tripOverrides) next.tripOverrides = cleanOverrides(input.tripOverrides);

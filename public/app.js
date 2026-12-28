@@ -922,11 +922,20 @@
         return '<option value="' + o[0] + '"' + (ph.seconds === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select>');
 
-    // E-ink frame
-    var fr = cfg.frame || { orient: 'portrait', mode: 'calendar' };
-    html += sec('E-ink frame', 'How the wall frame\'s picture is laid out.',
-      lbl('Hung') + seg([{ label: 'Portrait', attr: 'data-forient="portrait"', on: fr.orient !== 'landscape' }, { label: 'Landscape', attr: 'data-forient="landscape"', on: fr.orient === 'landscape' }]) +
-      lbl('Shows') + seg([{ label: 'Calendar', attr: 'data-fmode="calendar"', on: fr.mode !== 'photo' }, { label: 'Photo + 2 days', attr: 'data-fmode="photo"', on: fr.mode === 'photo' }]));
+    // E-ink frames
+    cfg.frames = cfg.frames || [];
+    var frames = '';
+    cfg.frames.forEach(function (f, i) {
+      frames += '<div class="calcard"><div class="calhead"><input type="text" class="fname" data-fname="' + i + '" maxlength="20" value="' + esc(f.name) + '" aria-label="Frame name">' +
+        (cfg.frames.length > 1 ? '<button type="button" class="undo" data-fdel="' + i + '" aria-label="Remove frame">×</button>' : '') + '</div>' +
+        lbl('Hung') + seg([{ label: 'Portrait', attr: 'data-forient="' + i + ':portrait"', on: f.orient !== 'landscape' }, { label: 'Landscape', attr: 'data-forient="' + i + ':landscape"', on: f.orient === 'landscape' }]) +
+        lbl('Shows') + seg([{ label: 'Calendar', attr: 'data-fmode="' + i + ':calendar"', on: f.mode !== 'photo' }, { label: 'Photo + 2 days', attr: 'data-fmode="' + i + ':photo"', on: f.mode === 'photo' }]) +
+        (f.mode !== 'photo' ? lbl('Whose calendar') + '<select data-fview="' + i + '"><option value="family"' + (f.view === 'family' ? ' selected' : '') + '>Family</option><option value="everyone"' + (f.view === 'everyone' ? ' selected' : '') + '>Everyone</option>' +
+          cfg.people.map(function (p) { return '<option value="' + esc(p.id) + '"' + (f.view === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' : '') +
+        '<p class="hint">Picture address for this frame: <code>' + esc(location.origin) + '/frame.png?f=' + esc(f.id) + '&amp;key=</code> plus your family key.</p></div>';
+    });
+    if (cfg.frames.length < 4) frames += '<button type="button" class="btn ghost wide" id="addFrame">Add a frame</button>';
+    html += sec('E-ink frames', 'Each wall frame has its own layout. Changes show the next time the frame wakes up.', frames);
 
     // Monthly race
     var ym = todayStr().slice(0, 7), mname = MONTH[Number(ym.slice(5, 7)) - 1];
@@ -960,8 +969,16 @@
           .catch(function (err) { alert(err.message); });
       };
     });
-    app.querySelectorAll('[data-forient]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frame = cfg.frame || {}; cfg.frame.orient = b.getAttribute('data-forient'); drawSettings(cfg); }; });
-    app.querySelectorAll('[data-fmode]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frame = cfg.frame || {}; cfg.frame.mode = b.getAttribute('data-fmode'); drawSettings(cfg); }; });
+    function frameSet(attr, field) {
+      app.querySelectorAll('[' + attr + ']').forEach(function (b) {
+        b.onclick = function () { readInputs(cfg); var v = b.getAttribute(attr).split(':'); cfg.frames[Number(v[0])][field] = v[1]; drawSettings(cfg); };
+      });
+    }
+    frameSet('data-forient', 'orient');
+    frameSet('data-fmode', 'mode');
+    app.querySelectorAll('[data-fdel]').forEach(function (b) { b.onclick = function () { readInputs(cfg); cfg.frames.splice(Number(b.getAttribute('data-fdel')), 1); drawSettings(cfg); }; });
+    var af = document.getElementById('addFrame');
+    if (af) af.onclick = function () { readInputs(cfg); cfg.frames.push({ id: 'frame' + (cfg.frames.length + 1), name: 'Frame ' + (cfg.frames.length + 1), orient: 'portrait', mode: 'calendar', view: 'family' }); drawSettings(cfg); };
     document.getElementById('addTrip').onclick = function () { readInputs(cfg); cfg.trips.push({ name: '', start: '', end: '' }); drawSettings(cfg); };
     app.querySelectorAll('[data-tdel]').forEach(function (b) {
       b.onclick = function () { readInputs(cfg); cfg.trips.splice(Number(b.getAttribute('data-tdel')), 1); drawSettings(cfg); };
@@ -993,6 +1010,8 @@
     app.querySelectorAll('[data-tstart]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tstart'))]; if (t) t.start = i.value; });
     app.querySelectorAll('[data-tend]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tend'))]; if (t) t.end = i.value; });
     var pd = document.getElementById('packDays'); if (pd) cfg.packDays = Number(pd.value);
+    app.querySelectorAll('[data-fname]').forEach(function (i) { var f = cfg.frames[Number(i.getAttribute('data-fname'))]; if (f) f.name = i.value; });
+    app.querySelectorAll('[data-fview]').forEach(function (i) { var f = cfg.frames[Number(i.getAttribute('data-fview'))]; if (f) f.view = i.value; });
     cfg.tripOverrides = cfg.tripOverrides || {};
     app.querySelectorAll('[data-oname]').forEach(function (i) {
       var k = i.getAttribute('data-oname'), h = app.querySelector('[data-ohide="' + k + '"]');
