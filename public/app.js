@@ -839,7 +839,9 @@
         (meal ? '<div class="pm-meal">' + (d.weather.forkSvg || '') + '<span>' + esc(meal.title) + '</span></div>' : '') + '</div>';
     }).join('');
     photo.el.querySelector('.pm-info').innerHTML =
-      '<div class="pm-top"><div class="pm-clock"><div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div></div>' + wx + '</div>' +
+      '<div class="pm-top"><div class="pm-clock">' + (ART
+        ? '<div class="pm-artdate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long' })) + '<small>' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, month: 'long', day: 'numeric' })) + '</small></div>'
+        : '<div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div>') + '</div>' + wx + '</div>' +
       '<div class="pm-week">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {

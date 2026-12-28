@@ -541,3 +541,10 @@ body.eink .wk i,body.eink .wk .ck{animation:none!important}
 .pm-day ul{gap:7px}
 .pm-chip{padding:7px 11px;border-radius:12px}
 .pm-meal{padding-top:12px;gap:8px}
+
+/* Frame TV Art Mode: the picture refreshes every 15 minutes, so the date stands where the clock
+   would be, and the strip is smaller and lower for a big 4K screen seen across a room */
+.pm-artdate{font-family:var(--serif);font-size:clamp(40px,4.4vw,64px);line-height:1;letter-spacing:-1px}
+.pm-artdate small{display:block;font-family:var(--sans);font-size:.3em;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.82;margin-top:.5em}
+body.art .pm-info{zoom:.68}
+body.art .pm-blur{height:25%}
