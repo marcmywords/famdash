@@ -167,18 +167,13 @@
   }
   var CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var CHEV_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var lastCols = null;
+  var colsT = null;
   window.addEventListener('resize', function () {
-    clearTimeout(lastCols && lastCols.t);
-    var t = setTimeout(function () {
-      var k = weekCols() + ':' + stripCols();
-      if (lastCols && lastCols.k === k) return;
-      lastCols = { k: k };
-      if (photo.on) drawPhotoInfo();
-      else if (!MOBILE.matches) renderDashboard();
+    clearTimeout(colsT);
+    colsT = setTimeout(function () {
+      if (photo.on) { if (stripCols() !== state.stripShown) drawPhotoInfo(); }
+      else if (!MOBILE.matches && state.data && weekCols() !== state.weekShown) renderDashboard();
     }, 150);
-    lastCols = lastCols || { k: weekCols() + ':' + stripCols() };
-    lastCols.t = t;
   });
   function renderDashboard() {
     var d = state.data;
@@ -273,7 +268,7 @@
       if (nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
       // Only as many days as stay readable at this width, with arrows (or a swipe) to move along.
       var nShow = weekCols(), off = Math.max(0, Math.min(d.dates.length - nShow, state.dayOff || 0));
-      state.dayOff = off;
+      state.dayOff = off; state.weekShown = nShow;
       var shown = d.dates.slice(off, off + nShow), gridCols = ' style="grid-template-columns:52px repeat(' + nShow + ',minmax(0,1fr))"';
       var nav = nShow < d.dates.length ? '<div class="gut weeknav"><button data-wk="-1" aria-label="Earlier days"' + (off ? '' : ' disabled') + '>' + CHEV_L + '</button><button data-wk="1" aria-label="Later days"' + (off + nShow < d.dates.length ? '' : ' disabled') + '>' + CHEV_R + '</button></div>' : '<div class="gut"></div>';
       board = '<div class="cal">' +
@@ -996,7 +991,7 @@
     }
     var wxBy = {};
     (d.weather.days || []).forEach(function (x) { wxBy[x.date] = x; });
-    var nStrip = stripCols();
+    var nStrip = stripCols(); state.stripShown = nStrip;
     var days = d.dates.slice(0, nStrip).map(function (date, i) {
       var evs = dayEvents(date, i === 0), w2 = wxBy[date], meal = d.meals.byDate ? d.meals.byDate[date] : null;
       return '<div class="pm-day' + (i === 0 ? ' today' : '') + '">' +
