@@ -27,6 +27,7 @@ export async function loadConfig(env) {
 
 export function publicConfig(cfg) {
   return {
+    familyName: cfg.familyName || 'Our Family',
     people: cfg.people,
     calendars: cfg.calendars.map(({ url, ...c }) => ({ ...c, connected: Boolean(url) })),
   };
@@ -36,6 +37,7 @@ const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 
 export function mergeSettings(cfg, input) {
   const next = structuredClone(cfg);
+  if (typeof input.familyName === 'string') next.familyName = input.familyName.trim().slice(0, 40) || 'Our Family';
   if (Array.isArray(input.people)) {
     next.people = input.people.slice(0, 8).map((p, i) => ({
       id: slug(p.id || p.name) || `p${i}`,

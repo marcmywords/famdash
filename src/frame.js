@@ -8,7 +8,7 @@ import { addDays, dow } from './dates.js';
 const INK = { black: '#000000', white: '#ffffff', red: '#e00000', yellow: '#ffd400', blue: '#0050ff', green: '#00a040', orange: '#e00000', purple: '#0050ff' };
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const LONGDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -55,83 +55,110 @@ export function frameHtml(data, { person = '', portrait = false, key = '' } = {}
   const today = d.today;
   const dt = new Date(`${today}T12:00:00Z`);
   const updated = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date());
+  const doneToday = d.done?.[today] || {};
+  const choreIds = d.choreDays?.[today] || [];
+  const keyFor = (c, pid) => (c.people.length > 1 ? `${c.id}:${pid}` : c.id);
+  const fillOf = (color) => INK[color] || '#000';
+  const textOn = (color) => (color === 'yellow' ? '#000' : '#fff');
+
+  const peopleCards = data.people.map((p) => {
+    const list = data.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
+    const n = list.filter((c) => doneToday[keyFor(c, p.id)]).length;
+    const pct = list.length ? Math.round((n / list.length) * 100) : 0;
+    return `<div class="pcard${person === p.id ? ' on' : ''}">${avatar(p, 46, key)}<div class="pcw"><div class="pcl"><b>${esc(p.name)}</b><span>${list.length ? `${n}/${list.length}` : ''}</span></div>
+      <div class="pbar"><i style="width:${pct}%;background:${fillOf(p.color)}"></i></div></div></div>`;
+  }).join('');
 
   const dayBlock = (date) => {
     const evs = d.events.filter((e) => e.startDate <= date && e.endDate >= date)
       .sort((a, b) => (a.allDay === b.allDay ? (a.start < b.start ? -1 : 1) : a.allDay ? -1 : 1));
     const w = wx[date];
     const meal = d.meals.byDate?.[date];
-    const max = portrait ? 7 : 9;
-    const shown = evs.slice(0, max);
-    const items = shown.map((e) => `<li>${dots(peopleForEvent(e, d.calendars, d.people))}<span class="t">${e.allDay ? '' : `<b>${esc(timeLabel(e.start, tz))}</b> `}${esc(e.title)}</span></li>`).join('');
+    const max = portrait ? 8 : 7;
+    const items = evs.slice(0, max).map((e) => {
+      const ps = peopleForEvent(e, d.calendars, d.people);
+      const color = ps.length === 1 ? ps[0].color : null;
+      const style = color ? `background:${fillOf(color)};color:${textOn(color)};border-color:${fillOf(color)}` : '';
+      const marks = ps.length > 1 ? ps.map((p) => `<i class="dot" style="background:${fillOf(p.color)};color:${textOn(p.color)}">${esc(p.name.slice(0, 1))}</i>`).join('') : '';
+      return `<li class="ev${e.allDay ? ' allday' : ''}" style="${style}"><span class="t">${esc(e.title)}</span>${e.allDay ? '' : `<span class="tm">${esc(timeLabel(e.start, tz))} – ${esc(timeLabel(e.end, tz))}</span>`}${marks ? `<span class="dots">${marks}</span>` : ''}</li>`;
+    }).join('');
     const more = evs.length > max ? `<li class="more">+${evs.length - max} more</li>` : '';
-    const label = date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : LONGDAY[dow(date)];
+    const n = Number(date.slice(8));
     return `<section class="day${date === today ? ' today' : ''}">
-      <header><div><div class="dn">${label}</div><div class="dd">${DAY[dow(date)]} ${Number(date.slice(8))}</div></div>
-      ${w ? `<div class="wx">${weatherSvg(w.icon, portrait ? 56 : 48)}<div><b>${w.high ?? '–'}°</b><span>${w.low ?? '–'}°</span></div></div>` : ''}</header>
+      <header><span class="dn">${DAY[dow(date)]}</span><span class="num${date === today ? ' tnum' : ''}">${n}</span>
+      ${w ? `<span class="wx">${weatherSvg(w.icon, 34)}<b>${w.high ?? '–'}°</b><small>${w.low ?? '–'}°</small></span>` : ''}</header>
+      <div class="meal${meal ? '' : ' nomeal'}">${meal ? esc(meal.title) : 'No dinner planned'}</div>
       <ul>${items || '<li class="none">Nothing planned</li>'}${more}</ul>
-      <footer${meal ? '' : ' class="nomeal"'}><span class="tag">Dinner</span>${meal ? esc(meal.title) : 'No dinner planned'}</footer>
     </section>`;
   };
 
-  const choreIds = d.choreDays?.[today] || [];
-  const doneToday = d.done?.[today] || {};
   const peopleShown = who ? [who] : d.people;
   const choreCols = peopleShown.map((p) => {
     const list = d.chores.filter((c) => choreIds.includes(c.id) && c.people.includes(p.id));
-    return `<div class="pc">${avatar(p, 44, key)}<div><div class="pn">${esc(p.name)}</div><ul>${
+    return `<div class="cc"><div class="ccn" style="color:${p.color === 'yellow' ? '#000' : fillOf(p.color)}">${esc(p.name)}</div><ul>${
       list.map((c) => {
-        const isDone = doneToday[c.people.length > 1 ? `${c.id}:${p.id}` : c.id];
-        return `<li class="${isDone ? 'done' : ''}"><i class="box">${isDone ? '✓' : ''}</i>${esc(c.title)}</li>`;
+        const isDone = doneToday[keyFor(c, p.id)];
+        return `<li class="${isDone ? 'done' : ''}"><i class="box" style="border-color:${fillOf(p.color)};${isDone ? `background:${fillOf(p.color)}` : ''}">${isDone ? '✓' : ''}</i>${esc(c.title)}</li>`;
       }).join('') || '<li class="none">No chores today</li>'
-    }</ul></div></div>`;
+    }</ul></div>`;
   }).join('');
+
+  const viewLabel = who ? `${esc(who.name)}'s week` : person === 'everyone' || person === 'all' ? 'Everyone' : 'Family calendar';
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=${W}">
 <title>famdash frame</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@600;700;800;900&display=block">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:none;overflow:hidden}
-.wrap{display:flex;flex-direction:column;height:100%;padding:28px 32px 24px}
-.top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:4px solid #000;padding-bottom:14px}
-.date{font-size:${portrait ? 54 : 58}px;font-weight:800;letter-spacing:-1px;line-height:1}
-.sub{font-size:24px;margin-top:8px;display:flex;gap:16px;align-items:center}
-.now{display:flex;align-items:center;gap:12px;font-size:56px;font-weight:800}
-.now small{display:block;font-size:22px;font-weight:600}
-.who{display:inline-flex;align-items:center;gap:10px;font-weight:700}
-.grid{flex:1;display:grid;grid-template-${portrait ? 'rows' : 'columns'}:repeat(${days.length},1fr);gap:0;margin-top:16px;min-height:0}
-.day{display:flex;flex-direction:column;padding:${portrait ? '10px 0' : '0 12px'};border-${portrait ? 'bottom' : 'right'}:2px solid #000;min-${portrait ? 'height' : 'width'}:0;overflow:hidden}
-.day:last-child{border:0}
-.day header{display:flex;flex-direction:${portrait ? 'row' : 'column'};justify-content:space-between;align-items:${portrait ? 'center' : 'flex-start'};gap:4px;margin-bottom:10px}
-.dn{font-size:${portrait ? 30 : 26}px;font-weight:800}
-.dd{font-size:20px}
-.today .dn{background:#000;color:#fff;padding:2px 10px;border-radius:8px;display:inline-block}
-.wx{display:flex;align-items:center;gap:6px;font-size:22px}
-.wx b{font-size:24px}.wx span{font-size:20px;margin-left:6px}
-.day ul{list-style:none;flex:1;${portrait ? 'columns:2;column-gap:24px;' : ''}}
-.day li{display:flex;gap:8px;align-items:flex-start;font-size:${portrait ? 24 : 21}px;line-height:1.2;margin-bottom:9px;break-inside:avoid}
-.day li .t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.dot{flex:none;display:inline-block;border:2px solid #000;border-radius:50%;margin-top:5px;margin-right:-4px}
-.dot:last-of-type{margin-right:0}
-.none{color:#000;font-style:italic}
-.more{font-weight:700}
-.day footer{border-top:2px solid #000;padding-top:8px;font-size:${portrait ? 24 : 20}px;font-weight:700;line-height:1.2}
-.nomeal{font-weight:400;font-style:italic}
-.tag{display:inline-block;background:#00a040;color:#fff;font-size:15px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:6px;vertical-align:2px;text-transform:uppercase}
-.chores{border-top:4px solid #000;margin-top:14px;padding-top:14px;display:grid;grid-template-columns:repeat(${peopleShown.length},1fr);gap:20px}
-.pc{display:flex;gap:12px;align-items:flex-start;min-width:0}
-.av{flex:none;display:inline-grid;place-items:center;border-radius:50%;font-weight:800;border:3px solid #000;object-fit:cover}
-.pn{font-size:24px;font-weight:800;margin-bottom:4px}
-.pc ul{list-style:none}
-.pc li{font-size:21px;display:flex;gap:8px;align-items:center;margin-bottom:5px}
-.pc li.done{text-decoration:line-through}
-.box{flex:none;width:22px;height:22px;border:3px solid #000;border-radius:5px;display:inline-grid;place-items:center;font-style:normal;font-size:16px;font-weight:900}
-.done .box{background:#000;color:#fff}
-.foot{font-size:16px;margin-top:10px;display:flex;justify-content:space-between}
+html,body{width:${W}px;height:${H}px;background:#fff;color:#000;font-family:"Nunito",Arial,sans-serif;overflow:hidden}
+.wrap{display:flex;flex-direction:column;height:100%;padding:30px 34px 22px;gap:18px}
+.top{display:flex;align-items:center;gap:24px}
+.top h1{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:52px;letter-spacing:-.5px;line-height:1}
+.top .date{font-family:"Fraunces",Georgia,serif;font-size:30px;font-weight:500;margin-top:6px}
+.view{display:inline-block;margin-left:12px;font-family:"Nunito";font-size:18px;font-weight:800;border:3px solid #000;border-radius:999px;padding:2px 14px;vertical-align:4px}
+.now{margin-left:auto;display:flex;align-items:center;gap:10px}
+.now b{font-size:54px;font-weight:900;line-height:1}
+.now small{display:block;font-size:18px;font-weight:700}
+.people{display:grid;grid-template-columns:repeat(${data.people.length},1fr);gap:14px}
+.pcard{display:flex;align-items:center;gap:12px;border:3px solid #000;border-radius:999px;padding:6px 18px 6px 6px}
+.pcard.on{background:#000;color:#fff}
+.pcw{flex:1}
+.pcl{display:flex;justify-content:space-between;font-size:21px}
+.pcl span{font-weight:800}
+.pbar{height:10px;border:2.5px solid currentColor;border-radius:99px;margin-top:5px;overflow:hidden}
+.pbar i{display:block;height:100%}
+.av{flex:none;display:inline-grid;place-items:center;border-radius:50%;font-weight:900;border:3px solid #000;object-fit:cover}
+.grid{flex:1;display:grid;grid-template-${portrait ? 'rows' : 'columns'}:repeat(${days.length},minmax(0,1fr));gap:12px;min-height:0}
+.day{border:3px solid #000;border-radius:24px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;overflow:hidden;min-${portrait ? 'height' : 'width'}:0}
+.day header{display:flex;align-items:center;gap:8px}
+.dn{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:600}
+.num{font-family:"Fraunces",Georgia,serif;font-size:28px;font-weight:500}
+.tnum{background:#e00000;color:#fff;font-family:"Nunito";font-weight:900;font-size:22px;width:38px;height:38px;border-radius:50%;display:inline-grid;place-items:center}
+.wx{margin-left:auto;display:flex;align-items:center;gap:2px;font-size:19px}
+.wx small{font-size:17px;margin-left:3px}
+.meal{background:#ffd400;border-radius:999px;padding:5px 12px;font-size:${portrait ? 21 : 17}px;font-weight:900;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.meal.nomeal{background:#fff;border:2.5px solid #000;font-weight:700;font-style:italic}
+.day ul{list-style:none;display:flex;flex-direction:${portrait ? 'row' : 'column'};flex-wrap:wrap;gap:7px;flex:1;align-content:flex-start}
+.ev{position:relative;border:3px solid #000;border-radius:14px;padding:6px 10px;font-size:${portrait ? 21 : 18}px;line-height:1.2;${portrait ? 'width:calc(50% - 4px);' : ''}}
+.ev .t{font-weight:900;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ev .tm{display:block;font-size:${portrait ? 18 : 15}px;font-weight:700}
+.ev.allday{border-radius:999px}
+.dots{display:flex;gap:3px;margin-top:4px}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #000;display:inline-grid;place-items:center;font-size:12px;font-weight:900;font-style:normal}
+.none{font-size:18px;font-style:italic;font-weight:600}
+.more{font-size:17px;font-weight:900}
+.chores{display:grid;grid-template-columns:repeat(${peopleShown.length},1fr);gap:16px;border-top:3px solid #000;padding-top:14px}
+.ccn{font-family:"Fraunces",Georgia,serif;font-size:24px;font-weight:600;margin-bottom:4px}
+.cc ul{list-style:none}
+.cc li{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;margin-bottom:5px}
+.cc li.done{text-decoration:line-through}
+.box{flex:none;width:24px;height:24px;border:3px solid #000;border-radius:7px;display:inline-grid;place-items:center;font-style:normal;font-size:15px;font-weight:900;color:#fff}
+.foot{display:flex;justify-content:space-between;font-size:15px;font-weight:700}
 </style></head><body><div class="wrap">
-<div class="top"><div><div class="date">${LONGDAY[dt.getUTCDay()]}, ${MONTH[dt.getUTCMonth()]} ${dt.getUTCDate()}</div>
-<div class="sub">${who ? `<span class="who">${avatar(who, 34, key)}${esc(who.name)}'s week</span>` : `<span class="who">${person === 'everyone' || person === 'all' ? 'Everyone\'s week' : 'The family calendar'}</span>`}${d.weather.now ? `<span>${esc(d.weather.now.text)}</span>` : ''}</div></div>
-${d.weather.now ? `<div class="now">${weatherSvg(d.weather.now.icon, 76)}<div>${d.weather.now.temp}°<small>${esc(d.weather.place || '')}</small></div></div>` : ''}</div>
+<div class="top"><div><h1>${esc(data.familyName || 'Our Family')}<span class="view">${viewLabel}</span></h1>
+<div class="date">${LONGDAY[dt.getUTCDay()]}, ${MONTH[dt.getUTCMonth()]} ${dt.getUTCDate()}</div></div>
+${d.weather.now ? `<div class="now">${weatherSvg(d.weather.now.icon, 84)}<div><b>${d.weather.now.temp}°</b><small>${esc(d.weather.now.text)}</small></div></div>` : ''}</div>
+<div class="people">${peopleCards}</div>
 <div class="grid">${days.map(dayBlock).join('')}</div>
 <div class="chores">${choreCols}</div>
 <div class="foot"><span>famdash</span><span>Updated ${esc(updated)}</span></div>
@@ -168,6 +195,7 @@ export async function renderFramePng(env, url, key, ctx) {
     if (portrait) target.searchParams.set('orient', 'portrait');
     target.searchParams.set('key', key);
     await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 25000 });
+    await page.evaluate(() => document.fonts.ready);
     const png = await page.screenshot({ type: 'png' });
     ctx.waitUntil(env.FAMDASH.put(cacheKey, png, { metadata: { at: Date.now() }, expirationTtl: 86400 }));
     return new Response(png, { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } });

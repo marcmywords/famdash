@@ -48,7 +48,7 @@
   function avatar(p, cls) {
     if (!p) return '';
     if (p.photo) return '<img class="av ' + (cls || '') + '" src="/api/photo/' + encodeURIComponent(p.id) + '" alt="">';
-    return '<span class="av c-' + esc(p.color) + ' ' + esc(p.color) + ' ' + (cls || '') + '">' + esc(p.avatar || p.name.charAt(0)) + '</span>';
+    return '<span class="av pc-' + esc(p.color) + ' ' + (cls || '') + '">' + esc(p.avatar || p.name.charAt(0)) + '</span>';
   }
   function calPeople(calId) {
     var cals = state.data.calendars;
@@ -69,55 +69,166 @@
   }
 
   /* ---------- dashboard ---------- */
+  var MOBILE = window.matchMedia ? window.matchMedia('(max-width: 900px)') : { matches: false };
+  if (MOBILE.addEventListener) MOBILE.addEventListener('change', function () { renderDashboard(); });
+
+  function localMinutes(iso, tz) {
+    var parts = new Date(iso).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).split(':');
+    return Number(parts[0]) * 60 + Number(parts[1]);
+  }
+  function timeRange(e, tz) {
+    var s = fmtTime(e.start, tz), en = fmtTime(e.end, tz);
+    var sp = s.slice(-2) === en.slice(-2) ? s.slice(0, -3) : s;
+    return sp + ' – ' + en;
+  }
+  function personsFor(ev) {
+    var ids = calPeople(ev.calendarId);
+    if (ids.indexOf('all') >= 0) return [];
+    return ids.map(person).filter(Boolean);
+  }
+  function eventDots(ev) {
+    return personsFor(ev).map(function (p) {
+      return '<i class="dot pc-' + esc(p.color) + '">' + esc(p.avatar || p.name.charAt(0)) + '</i>';
+    }).join('');
+  }
+  function choreStats(pid) {
+    var d = state.data, today = d.today, ids = d.choreDays[today] || [], done = d.done[today] || {};
+    var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(pid) >= 0; });
+    var n = list.filter(function (c) { return done[c.id + (c.people.length > 1 ? ':' + pid : '')]; }).length;
+    return { total: list.length, done: n };
+  }
+  // Lays out overlapping timed events side by side.
+  function layoutDay(items) {
+    items.sort(function (a, b) { return a.s - b.s || b.e - a.e; });
+    var cluster = [], clusterEnd = -1, out = [];
+    function flush() {
+      var cols = [];
+      cluster.forEach(function (it) {
+        for (var c = 0; c < cols.length; c++) if (cols[c] <= it.s) break;
+        cols[c] = it.e; it.col = c;
+      });
+      cluster.forEach(function (it) { it.cols = cols.length; out.push(it); });
+      cluster = [];
+    }
+    items.forEach(function (it) {
+      if (cluster.length && it.s >= clusterEnd) { flush(); clusterEnd = -1; }
+      cluster.push(it); clusterEnd = Math.max(clusterEnd, it.e);
+    });
+    if (cluster.length) flush();
+    return out;
+  }
+
   function renderDashboard() {
     var d = state.data;
     if (!d) return;
-    var today = d.today;
-    var dt = new Date(today + 'T12:00:00Z');
-    var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: d.tz, hour: 'numeric', minute: '2-digit' });
+    var today = d.today, tz = d.tz;
+    var nowTime = new Date().toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
     var wxBy = {};
     (d.weather.days || []).forEach(function (w) { wxBy[w.date] = w; });
 
-    var tabs = '<button class="tab' + (state.person === 'family' ? ' on' : '') + '" data-person="family"><span class="av c-black">⌂</span>Family</button>' +
+    var who = '<button class="who-pill' + (state.person === 'family' ? ' on' : '') + '" data-person="family"><span class="av pc-black">⌂</span><span class="wn">Family</span></button>' +
       d.people.map(function (p) {
-        return '<button class="tab' + (state.person === p.id ? ' on b-' + esc(p.color) : '') + '" data-person="' + esc(p.id) + '">' + avatar(p) + esc(p.name) + '</button>';
+        var st = choreStats(p.id);
+        var pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+        return '<button class="who-card pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" data-person="' + esc(p.id) + '">' + avatar(p) +
+          '<span class="wc"><span class="wl"><span class="wn">' + esc(p.name) + '</span><span class="wcount">' + (st.total ? st.done + '/' + st.total : '') + '</span></span>' +
+          '<span class="bar"><span style="width:' + pct + '%"></span></span></span></button>';
       }).join('') +
-      '<button class="tab' + (state.person === 'everyone' ? ' on' : '') + '" data-person="everyone"><span class="av c-black">★</span>Everyone</button>';
+      '<button class="who-pill' + (state.person === 'everyone' ? ' on' : '') + '" data-person="everyone"><span class="av pc-black">★</span><span class="wn">Everyone</span></button>';
 
-    var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div>' + d.weather.now.temp + '°<small>' + esc(d.weather.place || '') + '</small></div></div>' : '';
+    var now = d.weather.now ? '<div class="now">' + (d.weather.now.svg || '') + '<div><b>' + d.weather.now.temp + '°</b><small>' + esc(d.weather.now.text) + '</small></div></div>' : '';
 
     var warn = '';
     var unconnected = d.calendars.filter(function (c) { return !c.connected; });
-    if (unconnected.length) warn += '<div class="warn">' + unconnected.map(function (c) { return esc(c.name); }).join(', ') + ' ' + (unconnected.length === 1 ? 'calendar isn\'t' : 'calendars aren\'t') + ' connected yet. <a href="/settings">Add the address in Settings</a>.</div>';
+    if (unconnected.length) warn += '<div class="warn">' + unconnected.map(function (c) { return esc(c.name); }).join(', ') + ' ' + (unconnected.length === 1 ? 'calendar isn\'t' : 'calendars aren\'t') + ' connected yet. <a href="/settings">Add it in Settings</a>.</div>';
     (d.calendarErrors || []).forEach(function (e) { warn += '<div class="warn">Couldn\'t read the ' + esc(e.calendar) + ' calendar: ' + esc(e.error) + '</div>'; });
     if (d.weather.error) warn += '<div class="warn">Weather is unavailable right now.</div>';
     if (d.meals.error) warn += '<div class="warn">Couldn\'t reach the meal planner.</div>';
 
-    var days = d.dates.map(function (date) {
-      var evs = d.events.filter(function (e) { return e.startDate <= date && e.endDate >= date && visibleForPerson(e); })
-        .sort(function (a, b) { return a.allDay === b.allDay ? (a.start < b.start ? -1 : 1) : (a.allDay ? -1 : 1); });
+    // events per day, split into all-day and timed
+    var perDay = {}, minH = 7, maxH = 21;
+    d.dates.forEach(function (date) {
+      var evs = d.events.filter(function (e) { return e.startDate <= date && e.endDate >= date && visibleForPerson(e); });
+      var allDay = [], timed = [];
+      evs.forEach(function (e) {
+        if (e.allDay) { allDay.push(e); return; }
+        var s = e.startDate < date ? 0 : localMinutes(e.start, tz);
+        var en = e.endDate > date ? 1440 : localMinutes(e.end, tz);
+        if (en <= s) en = s + 30;
+        timed.push({ ev: e, s: s, e: en });
+        minH = Math.min(minH, Math.floor(s / 60));
+        maxH = Math.max(maxH, Math.ceil(en / 60));
+      });
+      perDay[date] = { allDay: allDay, timed: layoutDay(timed) };
+    });
+    minH = Math.max(0, minH); maxH = Math.min(24, maxH);
+    var span = (maxH - minH) * 60;
+
+    function dayHead(date) {
       var w = wxBy[date];
+      var n = Number(date.slice(8));
+      return '<div class="dh"><div class="dname">' + DAY[dowOf(date)] + ' ' + (date === today ? '<span class="num today-num">' + n + '</span>' : '<span class="num">' + n + '</span>') + '</div>' +
+        (w ? '<div class="wx" title="' + esc(w.text) + '">' + (w.svg || '') + '<span><b>' + (w.high != null ? w.high + '°' : '') + '</b> ' + (w.low != null ? w.low + '°' : '') + '</span></div>' : '') + '</div>';
+    }
+    function mealPill(date) {
       var meal = d.meals.byDate ? d.meals.byDate[date] : null;
-      var label = date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : LONGDAY[dowOf(date)];
-      return '<section class="day' + (date === today ? ' today' : '') + '">' +
-        '<div class="dh"><div><div class="dn">' + label + '</div><div class="dd">' + DAY[dowOf(date)] + ' ' + Number(date.slice(8)) + '</div></div>' +
-        (w ? '<div class="wx" title="' + esc(w.text) + '">' + (w.svg || '') + '<b>' + (w.high != null ? w.high + '°' : '') + '</b> ' + (w.low != null ? w.low + '°' : '') + '</div>' : '') + '</div>' +
-        '<ul class="evs">' + (evs.map(function (e) {
-          return '<li><button class="ev b-' + esc(eventColor(e)) + (e.allDay ? ' allday' : '') + '" data-ev="' + esc(e.id) + '">' +
-            (e.allDay ? '' : '<span class="t">' + esc(fmtTime(e.start, d.tz)) + '</span>') + esc(e.title) + '</button></li>';
-        }).join('') || '<li class="none">Nothing planned</li>') + '</ul>' +
-        (meal ? '<button class="meal" data-meal="' + date + '"><span>Dinner</span>' + esc(meal.title) + '</button>'
-          : '<div class="meal empty"><span>Dinner</span>No dinner planned</div>') +
-        '</section>';
-    }).join('');
+      return meal ? '<button class="meal" data-meal="' + date + '"><span class="mi">🍴</span>' + esc(meal.title) + '</button>'
+        : '<div class="meal empty"><span class="mi">🍴</span>No dinner planned</div>';
+    }
+    function allDayPills(date) {
+      return perDay[date].allDay.map(function (e) {
+        var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
+        return '<button class="adp pc-' + esc(c) + '" data-ev="' + esc(e.id) + '">' + esc(e.title) + eventDots(e) + '</button>';
+      }).join('');
+    }
+    function evBlock(it, mode) {
+      var e = it.ev, ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
+      var style = mode === 'grid'
+        ? ' style="top:' + ((it.s - minH * 60) / span * 100).toFixed(2) + '%;height:calc(' + ((it.e - it.s) / span * 100).toFixed(2) + '% - 3px);left:calc(' + (it.col / it.cols * 100).toFixed(2) + '% + 2px);width:calc(' + (100 / it.cols).toFixed(2) + '% - 4px)"'
+        : '';
+      return '<button class="evb pc-' + esc(c) + ((it.e - it.s) < 50 && mode === 'grid' ? ' short' : '') + '" data-ev="' + esc(e.id) + '"' + style + '>' +
+        '<span class="et">' + esc(e.title) + '</span><span class="etm">' + esc(timeRange(e, tz)) + '</span><span class="dots">' + eventDots(e) + '</span></button>';
+    }
+
+    var board;
+    if (MOBILE.matches) {
+      board = '<div class="agenda">' + d.dates.map(function (date) {
+        var pd = perDay[date];
+        return '<section class="aday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + allDayPills(date) +
+          (pd.timed.map(function (it) { return evBlock(it, 'list'); }).join('') || (pd.allDay.length ? '' : '<div class="none">Nothing planned</div>')) +
+          '</section>';
+      }).join('') + '</div>';
+    } else {
+      var hours = '';
+      for (var h = minH + 1; h < maxH; h++) {
+        hours += '<div class="hr" style="top:' + (((h - minH) * 60) / span * 100).toFixed(2) + '%"><span>' + (h % 12 || 12) + (h < 12 ? ' am' : ' pm') + '</span></div>';
+      }
+      var nowLine = '';
+      var nowMin = localMinutes(new Date().toISOString(), tz);
+      if (nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
+      board = '<div class="cal">' +
+        '<div class="cal-head"><div class="gut"></div>' + d.dates.map(function (date) {
+          return '<div class="col-head' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + '<div class="adps">' + allDayPills(date) + '</div></div>';
+        }).join('') + '</div>' +
+        '<div class="cal-body"><div class="gut">' + hours + '</div><div class="lines">' + hours + '</div>' + d.dates.map(function (date) {
+          return '<div class="col' + (date === today ? ' today' : '') + '">' + (date === today ? nowLine : '') + perDay[date].timed.map(function (it) { return evBlock(it, 'grid'); }).join('') + '</div>';
+        }).join('') + '</div></div>';
+    }
 
     app.className = '';
     app.innerHTML = '<div class="wrap">' +
-      '<div class="top"><div class="clock"><h1>' + LONGDAY[dt.getUTCDay()] + ', ' + MONTH[dt.getUTCMonth()] + ' ' + dt.getUTCDate() + '</h1><div class="time">' + esc(nowTime) + '</div></div>' + now + '</div>' +
-      '<div class="tabs">' + tabs + '</div><div style="height:12px"></div>' + warn +
-      '<div class="main"><div class="week">' + days + '</div><div class="side">' + choresPanel() + '</div></div>' +
-      '<div class="foot"><a href="/chores">Edit chores</a><a href="/settings">Settings</a><span>Updated ' + esc(nowTime) + '</span></div>' +
+      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1><span class="time">' + esc(nowTime) + '</span></div>' + now +
+      '<a class="gear" href="/settings" aria-label="Settings">⚙︎</a></header>' +
+      '<nav class="whobar">' + who + '</nav>' + warn +
+      '<div class="main">' + board + '<aside class="side">' + choresPanel() + '</aside></div>' +
       '</div>';
+  }
+
+  function choreButton(c, pid, date, doneMap) {
+    var key = c.id + (c.people.length > 1 ? ':' + pid : '');
+    var isDone = !!doneMap[key];
+    var p = person(pid);
+    return '<button class="chore pc-' + esc(p ? p.color : 'black') + (isDone ? ' done' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(pid) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
   }
 
   function choresPanel() {
@@ -126,34 +237,25 @@
     var done = d.done[today] || {};
     var people = person(state.person) ? [person(state.person)] : d.people;
     var html = '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
-    var any = false;
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
-      html += '<div class="who">' + avatar(p) + esc(p.name) + '</div>';
+      html += '<div class="cgroup"><div class="cwho">' + avatar(p) + esc(p.name) + '</div>';
       if (!list.length) html += '<div class="none">Nothing today</div>';
-      list.forEach(function (c) {
-        any = true;
-        var key = c.id + (c.people.length > 1 ? ':' + p.id : '');
-        var isDone = !!done[key];
-        html += '<button class="chore' + (isDone ? ' done' : '') + '" data-chore="' + esc(key) + '" data-date="' + today + '" data-by="' + esc(p.id) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
-      });
+      list.forEach(function (c) { html += choreButton(c, p.id, today, done); });
+      html += '</div>';
     });
     html += '</div>';
     if (person(state.person)) {
       var p = person(state.person);
-      html += '<div class="panel"><h2>' + esc(p ? p.name : '') + '\'s week</h2>';
+      var week = '';
       d.dates.slice(1).forEach(function (date) {
         var list = d.chores.filter(function (c) { return (d.choreDays[date] || []).indexOf(c.id) >= 0 && c.people.indexOf(state.person) >= 0; });
         if (!list.length) return;
-        html += '<div class="who">' + LONGDAY[dowOf(date)] + '</div>';
-        list.forEach(function (c) {
-          var key = c.id + (c.people.length > 1 ? ':' + state.person : '');
-          var isDone = !!(d.done[date] || {})[key];
-          html += '<button class="chore' + (isDone ? ' done' : '') + '" data-chore="' + esc(key) + '" data-date="' + date + '" data-by="' + esc(state.person) + '"><span class="box">' + (isDone ? '✓' : '') + '</span><span>' + esc(c.title) + '</span></button>';
-        });
+        week += '<div class="cwho small">' + LONGDAY[dowOf(date)] + '</div>';
+        list.forEach(function (c) { week += choreButton(c, state.person, date, d.done[date] || {}); });
       });
-      html += '</div>';
+      if (week) html += '<div class="panel"><h2>' + esc(p.name) + '\'s week</h2>' + week + '</div>';
     }
     if (!d.chores.length) html += '<div class="panel"><div class="none">No chores yet. <a href="/chores">Add the first one</a>.</div></div>';
     return html;
@@ -337,7 +439,7 @@
       .catch(function (err) { app.innerHTML = '<div class="page">Couldn\'t load settings: ' + esc(err.message) + '</div>'; });
   }
   function drawSettings(cfg) {
-    var html = '<div class="page"><a class="back" href="/">← Dashboard</a><h1>Settings</h1><form class="edit" onsubmit="return false"><h2 style="margin:0">Family</h2>';
+    var html = '<div class="page"><a class="back" href="/">← Dashboard</a><h1>Settings</h1><form class="edit" onsubmit="return false"><h2 style="margin:0">Family</h2><label>Name on the dashboard</label><input type="text" id="familyName" maxlength="40" value="' + esc(cfg.familyName || 'Our Family') + '">';
     cfg.people.forEach(function (p, i) {
       html += '<div class="row" style="box-shadow:none;padding:8px 0">' + avatar(p) +
         '<input type="text" data-pname="' + i + '" value="' + esc(p.name) + '" style="flex:1">' +
@@ -384,6 +486,7 @@
     };
   }
   function readInputs(cfg) {
+    var fn = document.getElementById('familyName'); if (fn) cfg.familyName = fn.value;
     app.querySelectorAll('[data-pname]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pname'))].name = i.value; });
     app.querySelectorAll('[data-pcolor]').forEach(function (i) { cfg.people[Number(i.getAttribute('data-pcolor'))].color = i.value; });
     app.querySelectorAll('[data-curl]').forEach(function (i) { if (i.value.trim()) cfg.calendars[Number(i.getAttribute('data-curl'))].url = i.value.trim(); });
