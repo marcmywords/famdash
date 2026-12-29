@@ -683,8 +683,11 @@ body.tv .addchore,body.eink .addchore{display:none}
 .cprev img{width:100%;height:100%;object-fit:cover;display:block}
 .cprev img.fit{object-fit:contain}
 .cprev::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;background:rgba(255,255,255,.25);backdrop-filter:blur(3px)}
-/* Side column: plain white panels with no shadow (the column scrolls, which clipped the
-   shadow into a grey band), and a 14px gutter on the right where the scroll pill runs, so it
-   never sits on a panel. The negative margin keeps the panels lined up with the page edge. */
-.side .panel{box-shadow:none}
-@media (min-width:901px){.side{padding-right:14px;margin-right:-14px}}
+/* Scrolling rows clip whatever is outside their box, shadows included. So the side column and
+   the person row get padding all round for the soft shadow to fall into, and the same negative
+   margin keeps their contents exactly where they were. The side column's right padding reaches
+   the page edge, and the scroll pill runs in it, clear of the panels. */
+@media (min-width:901px){
+  .side{padding:14px 22px 16px 16px;margin:-14px -22px -16px -16px}
+  .whobar{padding:10px 22px 30px;margin:-10px -22px -28px}
+}
