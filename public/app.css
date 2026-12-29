@@ -683,3 +683,13 @@ body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animat
 .addchore span{font-size:17px;line-height:1}
 .addchore:hover{background:var(--soft);color:var(--ink);border-color:#cfc7be}
 body.tv .addchore,body.eink .addchore,body.art .addchore{display:none}
+/* Bonus job undo: a small text pill */
+.undopill{flex:none;padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:800;text-align:center;line-height:1.2;transition:background .15s}
+.undopill:hover{background:var(--soft)}
+.undopill:disabled{opacity:.5;cursor:default}
+.cthumb u{position:absolute;left:0;right:0;border-top:2px dashed #e11d48}
+.cprevs{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.cprev{position:relative;width:300px;border-radius:8px;overflow:hidden;background:#333}
+.cprev img{width:100%;height:100%;object-fit:cover;display:block}
+.cprev img.fit{object-fit:contain}
+.cprev::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;background:rgba(255,255,255,.25);backdrop-filter:blur(3px)}

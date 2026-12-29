@@ -408,7 +408,8 @@
     } else if (t.hasAttribute('data-bonus')) {
       claimBonus(t.getAttribute('data-bonus'));
     } else if (t.hasAttribute('data-bundo')) {
-      api('/api/bonus/' + encodeURIComponent(t.getAttribute('data-bundo')), { method: 'DELETE' }).then(load);
+      t.disabled = true;
+      api('/api/bonus/' + encodeURIComponent(t.getAttribute('data-bundo')), { method: 'DELETE' }).then(load, function () { t.disabled = false; });
     } else if (t.hasAttribute('data-photos')) {
       startPhotos(true);
     } else if (t.hasAttribute('data-ev')) {
@@ -472,9 +473,17 @@
             return '<span class="' + (cropFits(p, f, s2[1]) ? 'ok' : 'blur') + '">' + s2[0] + ' ' + (cropFits(p, f, s2[1]) ? 'crop' : 'whole') + '</span>';
           }).join('');
           row.innerHTML = '<div class="cthumb" style="aspect-ratio:' + a.toFixed(3) + '"><img src="' + esc(p.u) + '=w240" alt="">' +
-            (f.by ? '<i style="top:' + (f.by[0] * 100).toFixed(1) + '%;height:' + ((f.by[1] - f.by[0]) * 100).toFixed(1) + '%"></i>' : '') + '</div>' +
-            '<div><b>' + (i + 1) + '</b> ' + (a < 1 ? 'tall' : 'wide') + (f.by ? ' · people band ' + Math.round((f.by[1] - f.by[0]) * 100) + '% of height' : ' · no people found') + '<div class="cmarks">' + marks + '</div></div>';
+            (f.by ? '<i style="top:' + (f.by[0] * 100).toFixed(1) + '%;height:' + ((f.by[1] - f.by[0]) * 100).toFixed(1) + '%"></i>' : '') +
+            (f.top != null ? '<u style="top:' + (f.top * 100).toFixed(1) + '%"></u>' : '') + '</div>' +
+            '<div><b>' + (i + 1) + '</b> ' + (a < 1 ? 'tall' : 'wide') + (f.by ? ' · people band ' + Math.round((f.by[1] - f.by[0]) * 100) + '% of height' : ' · no people found') + '<div class="cmarks">' + marks + '</div>' +
+            '<div class="cprevs"><div class="cprev" style="aspect-ratio:21/9"><img alt=""></div><div class="cprev" style="aspect-ratio:16/9"><img alt=""></div></div></div>';
           grid.appendChild(row);
+          // What the screen would show, with the blurred strip marked along the bottom.
+          [21 / 9, 16 / 9].forEach(function (sa, n) {
+            var im = row.querySelectorAll('.cprev img')[n];
+            im.src = p.u + '=w900';
+            if (cropFits(p, f, sa)) placeCrop(im, p, f, 0.34); else im.classList.add('fit');
+          });
         });
       });
     });
@@ -646,7 +655,7 @@
     var d = state.data;
     return (d.bonusToday || []).map(function (e) {
       var p = person(e.pid);
-      return '<div class="bdone">' + avatar(p) + '<span>' + esc(p ? p.name : '') + ' did <b>' + esc(e.title) + '</b></span><button class="undo" data-bundo="' + esc(e.id) + '" aria-label="Undo">×</button></div>';
+      return '<div class="bdone">' + avatar(p) + '<span>' + esc(p ? p.name : '') + ' did <b>' + esc(e.title) + '</b></span><button class="undopill" data-bundo="' + esc(e.id) + '">Undo</button></div>';
     }).join('');
   }
   function claimBonus(id) {
@@ -714,7 +723,7 @@
      otherwise a quick map of detail and skin tones, weighted toward the middle. */
   var focusCache = {};
   try { focusCache = JSON.parse(localStorage.getItem('famdash_focus') || '{}'); } catch (e) {}
-  function focusKey(p) { return 'v2' + p.u.slice(-24); }
+  function focusKey(p) { return 'v3' + p.u.slice(-24); }
   function saveFocus(p, f) {
     focusCache[focusKey(p)] = f;
     var keys = Object.keys(focusCache);
@@ -741,7 +750,7 @@
             list.forEach(function (f) { var b = f.boundingBox, a = b.width * b.height; sx += (b.x + b.width / 2) * a; sy += (b.y + b.height / 2) * a; sw += a; });
             var y0 = 1, y1 = 0, x0 = 1, x1 = 0;
             list.forEach(function (f) { var b = f.boundingBox; y0 = Math.min(y0, (b.y - b.height * 0.3) / h); y1 = Math.max(y1, (b.y + b.height * 1.15) / h); x0 = Math.min(x0, b.x / w); x1 = Math.max(x1, (b.x + b.width) / w); });
-            return finish({ x: sx / sw / w, y: sy / sw / h, faces: list.length, by: [Math.max(0, y0), Math.min(1, y1)], bx: [x0, x1] });
+            return finish({ x: sx / sw / w, y: sy / sw / h, faces: list.length, by: [Math.max(0, y0), Math.min(1, y1)], bx: [x0, x1], top: Math.max(0, y0) });
           }
           var data = cx.getImageData(0, 0, w, h).data, tx = 0, ty = 0, tw = 0;
           // Where the people are: skin-toned detail, lightly weighted toward the middle. Its
@@ -771,6 +780,9 @@
               return [lo, hi === null ? sk[sk.length - 1][k] : hi];
             };
             out.by = band(1); out.bx = band(0);
+            // Where the highest heads are: the top few percent of the skin, sorted by height.
+            sk.sort(function (a, b) { return a[1] - b[1]; });
+            for (var q = 0, cq = 0; q < sk.length; q++) { cq += sk[q][2]; if (cq >= skTotal * 0.04) { out.top = Math.max(0, sk[q][1] - 0.05); break; } }
           }
           finish(out);
         });
@@ -785,8 +797,12 @@
     var a = p.w && p.h ? p.w / p.h : 1.5, k = Math.min(a / screenAspect, screenAspect / a);
     if (k >= FIT_BELOW) return true;
     if (k < 0.2 || !f || !f.by) return false;
-    var b = a < screenAspect ? f.by : f.bx;
-    return b[1] - b[0] <= k * 1.02;
+    if (a < screenAspect) {
+      // Tall photo: the heads and most of the people have to fit, heads first.
+      var top = f.top != null ? Math.min(f.top, f.by[0]) : f.by[0] - 0.06;
+      return f.by[1] - Math.max(0, top) <= k * 1.08;
+    }
+    return f.bx[1] - f.bx[0] <= k * 1.02;
   }
   // Place the crop so the focus sits a little above the middle, since the strip covers the bottom.
   // Where to put the subject in photo mode: the middle of the clear part of the screen,
@@ -836,6 +852,15 @@
       var mid = (f.by[0] + f.by[1]) / 2, off = mid * ih - ty * H;
       off = Math.max(f.by[1] * ih - H, Math.min(f.by[0] * ih, off));
       py = Math.max(0, Math.min(ih - H, off)) / (ih - H) * 100;
+    }
+    // Never cut off heads: whatever the crop, the top of the frame stays above the highest
+    // head, with a little room. If that means losing feet at the bottom, so be it, since the
+    // bottom sits under the blurred strip anyway.
+    if (ih - H > 1) {
+      var spare = 1 - H / ih, wt = py / 100 * spare;
+      var head = f.top != null ? f.top : f.by ? f.by[0] - 0.06 : f.y - 0.3;
+      head = Math.max(0, head - 0.03);
+      if (wt > head) py = spare > 0 ? head / spare * 100 : 0;
     }
     el.style.objectPosition = px.toFixed(1) + '% ' + py.toFixed(1) + '%';
     el._focus = f; el._photo = p; el._ty = targetY; el._fit = false;
