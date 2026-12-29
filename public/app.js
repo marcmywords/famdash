@@ -973,6 +973,7 @@
     el.addEventListener('click', stopPhotos);
     nextPhoto();
     drawPhotoInfo();
+    if (STILL) return; // one photo per picture; the frame asks for a new picture itself
     var secs = (state.data.photos && state.data.photos.seconds) || 60;
     photo.timer = setInterval(nextPhoto, secs * 1000);
     photo.clock = setInterval(drawPhotoInfo, 30 * 1000);
@@ -1052,7 +1053,9 @@
         (meal ? '<div class="pm-meal">' + (d.weather.forkSvg || '') + '<span>' + esc(meal.title) + '</span></div>' : '') + '</div>';
     }).join('');
     photo.el.querySelector('.pm-info').innerHTML =
-      '<div class="pm-top"><div class="pm-clock"><div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div></div>' + wx + '</div>' +
+      '<div class="pm-top"><div class="pm-clock">' + (STILL
+        ? '<div class="pm-date">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long' })) + '<small>' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, month: 'long', day: 'numeric' })) + ' · Updated ' + esc(nowTime) + ' ' + ampm + '</small></div>'
+        : '<div class="pm-time">' + esc(nowTime) + '<small>' + ampm + '</small></div>') + '</div>' + wx + '</div>' +
       '<div class="pm-week" style="grid-template-columns:repeat(' + nStrip + ',minmax(0,1fr))">' + days + '</div>';
   }
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {

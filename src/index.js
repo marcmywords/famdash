@@ -401,7 +401,7 @@ export default {
         const portrait = url.searchParams.get('orient') === 'portrait';
         const fw = portrait ? 1200 : 1600, fh = portrait ? 1600 : 1200;
         const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
-        const src = '/?still=1' + (pid ? '&p=' + pid : '');
+        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '');
         const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>famdash frame preview</title>
 <style>html,body{margin:0;height:100%;background:#222;overflow:hidden}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block}</style>
 <iframe id="f" src="${src}"></iframe>
