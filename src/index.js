@@ -404,9 +404,11 @@ export default {
         const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
         const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '');
         // native=1 leaves it at full size (for a full-page capture at the panel's own pixels).
+        // y=N shifts it up N pixels, so a short window can capture the lower part.
         const native = url.searchParams.get('native') === '1';
+        const shift = Math.max(0, Math.min(fh, parseInt(url.searchParams.get('y') || '0', 10) || 0));
         const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>famdash frame preview</title>
-<style>html,body{margin:0;${native ? '' : 'height:100%;overflow:hidden;'}background:#222}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#222}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block${native ? `;margin-top:-${shift}px` : ''}}</style>
 <iframe id="f" src="${src}"></iframe>
 ${native ? '' : `<script>function fit(){var s=Math.min(innerWidth/${fw},innerHeight/${fh});document.getElementById('f').style.transform='scale('+s+')'}fit();addEventListener('resize',fit)</script>`}`;
         return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
