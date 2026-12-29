@@ -38,6 +38,7 @@ const memo = new Map(); // per-isolate cache: key -> { at, value }
 // stale copy is served instead of refreshing, so one request never re-reads every calendar
 // at once and runs out of CPU time. The next request refreshes the next one.
 // same (optional): a stored value only counts as fresh when same(value) is true.
+const KV_REFRESH_MS = 6 * 3600 * 1000;
 async function cached(env, key, ttlSec, fn, budget, same) {
   const ok = (r) => r && Date.now() - r.at < ttlSec * 1000 && (!same || same(r.value));
   const hit = memo.get(key);
@@ -55,7 +56,13 @@ async function cached(env, key, ttlSec, fn, budget, same) {
     const value = await fn();
     const rec = { at: Date.now(), value };
     memo.set(key, rec);
-    await env.FAMDASH.put(`cache:${key}`, JSON.stringify(rec), { expirationTtl: Math.max(ttlSec * 8, 3600) });
+    // KV allows 1,000 saves a day on the free plan, so the stored copy is only rewritten when
+    // what came back changed, or every 6 hours to keep it from looking stale to a new isolate.
+    // An unchanged refresh lives in this isolate's memory only.
+    const same = stored && JSON.stringify(stored.value) === JSON.stringify(value);
+    if (!same || Date.now() - stored.at > KV_REFRESH_MS) {
+      await env.FAMDASH.put(`cache:${key}`, JSON.stringify(rec), { expirationTtl: 3 * 86400 });
+    }
     return value;
   } catch (err) {
     if (stored) return { ...stored.value, stale: true, error: String(err.message || err) };
