@@ -324,7 +324,12 @@
     }
     app.innerHTML = '<div class="wrap">' +
       (STILL && !stillFull() ? stillPhotoHtml() : '') +
-      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
+      '<header class="top">' + (stillFull()
+        // The frame's full view: whose view is showing, as the family, everyone and avatar buttons.
+        ? '<nav class="whoav">' + who.split('<button class="who-card')[0] + d.people.map(function (p) {
+            return '<span class="who-av pc-' + esc(p.color) + (state.person === p.id ? ' on' : '') + '" title="' + esc(p.name) + '">' + avatar(p) + '</span>';
+          }).join('') + '</nav>'
+        : '') + '<div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '</span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +

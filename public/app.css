@@ -939,3 +939,11 @@ html.booting #app.loading{animation:fambreathe 2.4s ease-in-out infinite}
 @keyframes fambreathe{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){html.booting body::before,html.booting #app.loading{animation:none}}
 body.eink::before{display:none}
+/* full view header: the family, everyone and person buttons in place of the title, the current view ringed */
+body.still.full .top .title{display:none}
+.whoav{display:flex;align-items:center;gap:10px}
+.whoav .who-circle{width:52px;height:52px}
+.who-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:3px solid transparent;box-shadow:0 1px 3px rgba(45,42,50,.08)}
+.who-av .av{width:42px;height:42px;font-size:17px}
+.who-av.on{border-color:var(--c)}
+body.still.full .top .trip{margin-left:auto}
