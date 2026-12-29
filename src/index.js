@@ -343,6 +343,9 @@ async function api(request, env, url) {
   return json({ error: 'Not found' }, 404);
 }
 
+// How much larger than one CSS pixel per panel pixel the e-ink frame draws everything.
+const FRAME_ZOOM = 1.25;
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -407,10 +410,14 @@ export default {
         // y=N shifts it up N pixels, so a short window can capture the lower part.
         const native = url.searchParams.get('native') === '1';
         const shift = Math.max(0, Math.min(fh, parseInt(url.searchParams.get('y') || '0', 10) || 0));
+        // The page is laid out at the frame's size divided by FRAME_ZOOM and drawn FRAME_ZOOM times
+        // larger, so text on the 10" panel (200 pixels per inch) is big enough to read across a room.
+        // Whatever renders the frame's image later has to use the same zoom (as a device scale factor).
+        const z = FRAME_ZOOM, lw = Math.round(fw / z), lh = Math.round(fh / z);
         const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>famdash frame preview</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#222}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block${native ? `;margin-top:-${shift}px` : ''}}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#222}#f{border:0;width:${lw}px;height:${lh}px;transform-origin:0 0;display:block;transform:scale(${z})${native ? `;margin-top:-${shift}px` : ''}}</style>
 <iframe id="f" src="${src}"></iframe>
-${native ? '' : `<script>function fit(){var s=Math.min(innerWidth/${fw},innerHeight/${fh});document.getElementById('f').style.transform='scale('+s+')'}fit();addEventListener('resize',fit)</script>`}`;
+${native ? '' : `<script>function fit(){var s=Math.min(innerWidth/${fw},innerHeight/${fh});document.getElementById('f').style.transform='scale('+(s*${z})+')'}fit();addEventListener('resize',fit)</script>`}`;
         return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }
       if (path === '/frame') return await renderFrame(env, url, dashboardData, () => albumList(env));
