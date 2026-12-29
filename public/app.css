@@ -890,3 +890,14 @@ body.still.full .still-cal{gap:0}
 body.still.full .still-week{flex:1 1 0}
 body.still.full .still-week+.still-week{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 body.still.full .sday .evb .et{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* full view, round 2: the small photo, the trip and the weather in a row across the top, the two
+   weeks below, and today's chores across the full width at the bottom */
+body.still.full .still-top{flex:none;height:190px}
+body.still.full .still-top .still-left{flex-direction:row;height:100%;gap:var(--fg)}
+body.still.full .still-top .still-photo.small{width:auto;height:100%;aspect-ratio:4/3;flex:none}
+body.still.full .still-top .sl{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center}
+body.still.full .still-top .sl-trip{flex:0 0 230px}
+body.still.full .still-top .sl-wx{flex:1.6 1 0;flex-direction:row;align-items:center;gap:14px}
+body.still.full .still-top .sl-wx .sl-row{flex:none}
+body.still.full .still-top .hrs{flex:1;margin:0;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--line);align-self:stretch}
+body.still.full.portrait .side>.panel:not(.hero){flex:1}

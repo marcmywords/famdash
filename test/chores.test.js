@@ -60,3 +60,12 @@ test('dinners land on matching weekdays', () => {
   assert.equal(out.byDate['2027-01-01'], undefined);
   assert.equal(out.byDate['2027-01-03'].title, 'Kofta');
 });
+
+test('dinners show only for the planned week, not again the week after', () => {
+  const byDow = { 0: { title: 'Chili' }, 2: { title: 'Pitas' } };
+  const dates = ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'];
+  const m = mealsForDates({ byDow, planWeek: '2026-12-27' }, dates);
+  assert.equal(m.byDate['2026-12-29'].title, 'Pitas');
+  assert.equal(m.byDate['2027-01-03'], undefined);
+  assert.equal(m.byDate['2027-01-05'], undefined);
+});

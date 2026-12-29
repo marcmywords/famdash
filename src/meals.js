@@ -29,9 +29,13 @@ export function mealsByWeekday(result, tz) {
   return { title: data.title || '', loaded, planWeek: loaded ? planWeekStart(loaded) : '', byDow };
 }
 
+// Only the week the plan is for gets dinners: the plan doesn't repeat into the next week.
+// Without a load date, only the first seven days shown get them.
 export function mealsForDates(meals, dates) {
   const byDate = {};
+  const from = meals.planWeek || dates[0], to = addDays(from, 6);
   for (const date of dates) {
+    if (date < from || date > to) continue;
     const m = meals.byDow ? meals.byDow[dow(date)] : null;
     if (m) byDate[date] = m;
   }

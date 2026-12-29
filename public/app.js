@@ -311,7 +311,7 @@
       document.body.classList.toggle('solo', !!person(state.person));
     }
     app.innerHTML = '<div class="wrap">' +
-      (STILL && !stillFull() ? stillPhotoHtml() : '') +
+      (STILL ? (stillFull() ? '<div class="still-top">' + stillLeft() + '</div>' : stillPhotoHtml()) : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
@@ -391,7 +391,7 @@
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
-    if (STILL) return html + stillLeft(); // the frame: today's chores, then the trip and the weather
+    if (STILL) return html + (stillFull() ? '' : stillLeft()); // the frame: today's chores, then the trip and the weather (the full view has them on top)
     if (person(state.person)) {
       var p = person(state.person);
       var week = '';
