@@ -726,9 +726,39 @@ body.still.portrait .still-photo{flex-basis:34vh}
 .still-photo.empty{display:none}
 body.still.portrait .main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
 body.still.portrait .side{flex-direction:row;align-items:stretch;overflow:hidden;padding:0 22px 16px 16px;margin:0 -22px -16px -16px}
-body.still.portrait .side>.hero{flex:0 0 290px}
 body.still.portrait .side>.panel:not(.hero){flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:16px;align-content:start}
 body.still.portrait .side>.panel:not(.hero) h2{grid-column:1/-1}
 /* still: the compressed time grid keeps each event's title on one line */
 body.still .cal .evb{padding:4px 8px;gap:0}
 body.still .cal .evb .et{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* still (the e-ink frame), round 2: no title bar or person pills (nothing on the frame is
+   tapped), the photo takes the freed space with the date on it, the week is plain day columns
+   with events listed in order, and the streak, countdown and weather stack on the left. */
+body.still .top,body.still .whobar{display:none!important}
+body.still .still-photo,body.still.portrait .still-photo{flex:1 1 0;min-height:0}
+body.still .main{flex:0 0 auto}
+.sp-date{position:absolute;left:0;right:0;bottom:0;padding:60px 26px 20px;color:#fff;font-family:var(--serif);font-size:34px;line-height:1.05;letter-spacing:-.5px;
+  background:linear-gradient(to top,rgba(20,18,24,.55),rgba(20,18,24,0));text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.sp-date small{display:block;font-family:var(--sans);font-size:14px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.85;margin-top:6px}
+body.still .still-cal{padding:16px 10px 14px}
+.still-week{display:grid}
+.sday{display:flex;flex-direction:column;gap:6px;padding:0 8px;min-width:0;border-left:1px solid var(--line)}
+.sday:first-child{border-left:0}
+.sday .dh{padding:0 2px 4px}
+.sday .evb{position:static;width:auto;padding:6px 9px;gap:1px}
+.sday .evb .et{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.still-left{display:flex;flex-direction:column;gap:14px;min-width:0}
+body.still .still-left .hero .hero-msg,body.still .still-left .hero .hero-sub,body.still .still-left .hero .wkrow{display:none}
+body.still .still-left .hero{padding:14px 16px}
+body.still .still-left .hero .hero-flame svg{width:40px;height:45px}
+.still-trip{padding:12px 14px}
+.still-trip .trip{margin:0;background:none;padding:0;white-space:normal;align-items:flex-start}
+.still-trip .trip b{white-space:normal}
+.still-trip .trip small{display:block;color:var(--mute);font-size:13px;font-weight:600;margin-top:2px}
+.still-wx{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.still-wx .wi svg,.still-wx>svg{width:40px;height:40px}
+.still-wx b{display:block;font-size:26px;line-height:1}
+.still-wx span{display:block;font-size:13.5px;color:var(--mute);font-weight:600;margin-top:2px}
+.still-wx small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.ccount{margin-left:8px;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+body.still.portrait .side>.still-left{flex:0 0 290px}

@@ -155,7 +155,8 @@
   // How many day columns fit at a readable width beside the chores panel (desktop layout).
   var MIN_DAY = 180;
   function weekCols() {
-    var calW = window.innerWidth - 44 - (STILL && window.innerHeight > window.innerWidth ? 0 : 300 + 16) - 52;
+    if (STILL && window.innerHeight > window.innerWidth) return 7;
+    var calW = window.innerWidth - 44 - 300 - 16 - 52;
     return Math.max(3, Math.min(7, Math.floor(calW / (STILL ? 150 : MIN_DAY))));
   }
   // Photo mode's strip runs the full width, so it fits a few more.
@@ -249,7 +250,15 @@
     }
 
     var board;
-    if (MOBILE.matches) {
+    if (STILL) {
+      // The frame: one clean column per day, events listed in order with their own times.
+      var nS = weekCols(), daysS = d.dates.slice(0, nS);
+      board = '<div class="cal still-cal"><div class="still-week" style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))">' + daysS.map(function (date) {
+        var pd = perDay[date];
+        return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + allDayPills(date) +
+          pd.timed.map(function (it) { return evBlock(it, 'list'); }).join('') + '</div>';
+      }).join('') + '</div></div>';
+    } else if (MOBILE.matches) {
       board = '<div class="agenda">' + d.dates.map(function (date) {
         var pd = perDay[date];
         return '<section class="aday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + allDayPills(date) +
@@ -281,7 +290,7 @@
     app.className = '';
     if (STILL) document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
     app.innerHTML = '<div class="wrap">' +
-      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""></div>' : '') +
+      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""><div class="sp-date">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></div></div>' : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
@@ -326,12 +335,20 @@
     var ids = d.choreDays[today] || [];
     var done = d.done[today] || {};
     var people = person(state.person) ? [person(state.person)] : d.people;
-    var html = (person(state.person) ? streakHero(person(state.person)) : familyHero()) + '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
+    var hero = person(state.person) ? streakHero(person(state.person)) : familyHero();
+    var html = hero;
+    if (STILL) {
+      var wn = d.weather.now, wd = (d.weather.days || []).filter(function (w) { return w.date === today; })[0];
+      html = '<div class="still-left">' + hero + (d.trip ? '<div class="panel still-trip">' + tripChip() + '</div>' : '') +
+        (wn ? '<div class="panel still-wx">' + wxIcon(wn) + '<div><b>' + wn.temp + '°</b><span>' + esc(wn.text) + '</span>' +
+          (wd && wd.high != null ? '<small>High ' + wd.high + '° · Low ' + wd.low + '°</small>' : '') + '</div></div>' : '') + '</div>';
+    }
+    html += '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
       var stp = choreStats(p.id);
-      html += '<div class="cgroup pc-' + esc(p.color) + '"><div class="cwho">' + avatar(p) + '<span class="cname">' + esc(p.name) + '</span>' + streakChip(p.id, 18) + '</div>' +
+      html += '<div class="cgroup pc-' + esc(p.color) + '"><div class="cwho">' + avatar(p) + '<span class="cname">' + esc(p.name) + '</span>' + streakChip(p.id, 18) + (STILL && stp.total ? '<span class="ccount">' + stp.done + '/' + stp.total + '</span>' : '') + '</div>' +
         (stp.total ? '<div class="hbar thin' + (stp.done === stp.total ? ' full' : '') + '"><span style="width:' + Math.round(stp.done / stp.total * 100) + '%"></span></div>' : '');
       if (!list.length) html += '<div class="none">Nothing today</div>';
       list.forEach(function (c) { html += choreButton(c, p.id, today, done); });
