@@ -918,3 +918,4 @@ body.still.full .still-top .board .hint,body.still.full .still-top .board .champ
 body.still.full .still-top .board .brow{padding:3px 0}
 body.still.full.portrait .main{grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
 body.still.full.portrait .side{align-items:stretch}
+body.still.full .panel h2 .h2streak{display:none}
