@@ -495,7 +495,8 @@
   function flameSvg(size, lit) {
     return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 36" width="' + size + '" height="' + Math.round(size * 1.125) + '" aria-hidden="true">' +
       '<g class="fo"><path class="fo1" stroke-linejoin="round" stroke-width="2.4" d="M18.5 2.5C22.8 7.6 28 13.4 28 21.6 28 28.7 22.7 33.5 16 33.5S4 28.7 4 21.9c0-4.6 2-8.2 4.8-10.6.3 3 1.4 4.9 3.3 5.7-.2-5.6 2.1-10.6 6.4-14.5Z"/>' +
-      '<g class="fi"><path class="fi1" d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z"/></g></g></svg>';
+      '<g class="fi"><path class="fi1" d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z"/></g></g>' +
+      (lit ? '<g class="fsps"><circle class="fsp s1" cx="11.5" cy="13" r="1.7"/><circle class="fsp s2" cx="20.5" cy="11" r="1.4"/><circle class="fsp s3" cx="16" cy="7" r="1.2"/><circle class="fsp s4" cx="13.5" cy="9" r="1"/></g>' : '') + '</svg>';
   }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // The last seven days, ending today: a filled check for a full day, a shield for a saved day,

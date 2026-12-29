@@ -661,3 +661,18 @@ body.in-photos .fd-pill{display:none}
 #app.intro .page>:nth-child(2){--d:40ms}#app.intro .page>:nth-child(3){--d:80ms}#app.intro .page>:nth-child(n+4){--d:120ms}
 #app.intro .page form>.sec:nth-child(2){--d:150ms}#app.intro .page form>.sec:nth-child(3){--d:190ms}#app.intro .page form>.sec:nth-child(n+4){--d:230ms}
 @media (prefers-reduced-motion:reduce){#app.intro *{animation:none!important}}
+/* streak flame v3: an upward pulse, with sparks lifting off the tip */
+.flame.lit .fo{animation:flup 1.5s cubic-bezier(.45,0,.2,1) infinite}
+.flame.lit .fi{animation:flcore 1.5s cubic-bezier(.45,0,.2,1) infinite;animation-delay:-.18s}
+@keyframes flup{0%,100%{transform:scale(1,1) translateY(0)}40%{transform:scale(.95,1.09) translateY(-4%)}72%{transform:scale(1.03,.97) translateY(0)}}
+@keyframes flcore{0%,100%{transform:scale(1,1) translateY(0)}40%{transform:scale(.86,1.18) translateY(-7%)}72%{transform:scale(1.05,.94) translateY(0)}}
+.fsp{fill:#ffb020;opacity:0;transform-box:fill-box;transform-origin:center}
+.flame.lit .fsp{animation:fspark 1.5s cubic-bezier(.2,.7,.4,1) infinite}
+.flame.lit .s1{--sx:-4px}
+.flame.lit .s2{--sx:4px;fill:#ffd54a;animation-delay:.45s}
+.flame.lit .s3{--sx:1px;fill:#ff8a1f;animation-delay:.9s}
+.flame.lit .s4{--sx:-2px;fill:#ffd54a;animation-delay:1.2s;animation-duration:1.8s}
+@keyframes fspark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(var(--sx,0px),-17px) scale(.25)}}
+/* still frames: no flame motion or sparks on the TV, e-ink frames, Art Mode or screensaver */
+body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.flame *{animation:none!important}}
