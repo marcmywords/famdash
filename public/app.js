@@ -342,10 +342,17 @@
       '</div>';
     playIntro();
     mountPhotoCard();
-    if (STILL) { mountStillPhoto(); fitStillLeft(); }
+    if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillWeek(); }
   }
   // Portrait frame: the hourly strip shows only when the left column still ends no lower than
   // the chores beside it; the weather card then stretches to meet the chores' bottom edge.
+  // Coming up shows only the days that fit whole; a later day that would be cut off is dropped.
+  function fitStillWeek() {
+    var box = app.querySelector('.sweek');
+    if (!box) return;
+    var days = box.querySelectorAll('.swday');
+    for (var i = days.length - 1; i > 0 && box.scrollHeight > box.clientHeight + 1; i--) days[i].remove();
+  }
   function fitStillLeft() {
     var left = app.querySelector('.still-left'), chores = left && left.parentNode.querySelector(':scope>.panel');
     if (!left || !chores || !document.body.classList.contains('portrait')) return;
@@ -662,9 +669,11 @@
       var list = d.chores.filter(function (c) { return c.freq !== 'bonus' && (d.choreDays[date] || []).indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
       if (!list.length) return;
       days++;
-      out += '<div class="swday"><b>' + LONGDAY[dowOf(date)] + '</b><span>' + list.slice(0, 3).map(function (c) {
+      // Up to five chores a day; past that, four and a "+N more".
+      var shown = list.length > 5 ? list.slice(0, 4) : list;
+      out += '<div class="swday"><b>' + LONGDAY[dowOf(date)] + '</b><span>' + shown.map(function (c) {
         return '<i class="ci">' + iconSvg(c.iconName) + '</i>' + esc(c.title);
-      }).join('</span><span>') + '</span>' + (list.length > 3 ? '<small>+' + (list.length - 3) + ' more</small>' : '') + '</div>';
+      }).join('</span><span>') + '</span>' + (list.length > shown.length ? '<small>+' + (list.length - shown.length) + ' more</small>' : '') + '</div>';
     });
     return '<div class="panel sweek pc-' + esc(p.color) + '"><h2>Coming up</h2>' + (out || '<div class="none">Nothing else this week</div>') + '</div>';
   }
