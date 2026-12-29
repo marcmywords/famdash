@@ -831,3 +831,18 @@ body.still .panel h2{display:flex;align-items:center}
 .hr3 b{font-size:17px}
 .h3v{flex-direction:column;gap:4px}
 .h3r{font-size:11.5px;color:#3d8fe0;font-weight:700}
+/* round 5: the frame is drawn 25% larger, so its layout is 960 wide. Give the chores more room:
+   a narrower right column, no "shared" mark, tighter chore rows, and names that shorten before
+   the counts do. */
+body.still.portrait .side>.still-left{flex:0 0 236px}
+body.still .chore .cshared{display:none}
+body.still .chore{gap:7px;padding:7px 8px;font-size:14px}
+body.still .chore .box{width:21px;height:21px;border-radius:7px}
+body.still .chore .ci{width:19px;height:19px}
+body.still.portrait .side>.panel:not(.hero){column-gap:12px}
+body.still .cwho{gap:6px;font-size:14px;min-width:0}
+body.still .cwho .cname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.still .cwho .av{flex:none}
+body.still .ccount{margin-left:4px;flex:none}
+body.still .sday .evb .etm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.still-left .sl-trip .sl-line{font-size:16px}
