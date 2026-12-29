@@ -351,8 +351,8 @@
     var people = person(state.person) ? [person(state.person)] : d.people;
     var hero = person(state.person) ? streakHero(person(state.person)) : familyHero();
     var html = hero;
-    if (STILL) html = stillLeft();
-    html += '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
+    if (STILL) html = '';
+    html += '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a>' + (STILL ? stillStreak() : '') + '</h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
@@ -372,7 +372,7 @@
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
-    if (STILL) return html; // the frame: streak and today's chores only
+    if (STILL) return html + stillLeft(); // the frame: today's chores, then the trip and the weather
     if (person(state.person)) {
       var p = person(state.person);
       var week = '';
@@ -585,16 +585,9 @@
     function card(cls, icon, big, small, extra) {
       return '<div class="panel sl ' + cls + '"><div class="sl-row"><span class="sl-ic">' + icon + '</span><span class="sl-tx"><b>' + big + '</b><small>' + small + '</small></span></div>' + (extra || '') + '</div>';
     }
-    if (d.chores.some(function (c) { return c.freq !== 'bonus'; })) {
-      var k = familyStreak();
-      out += card('sl-streak' + (k.lit ? ' on' : ''), flameSvg(30, k.lit), k.count + (k.count === 1 ? ' day' : ' days'), 'family streak');
-    }
     var t = d.trip;
-    if (t) {
-      var big = t.phase === 'during' ? (t.days === 0 ? 'Today' : 'Now') : t.days === 1 ? 'Tomorrow' : t.days + ' days';
-      out += card('sl-trip' + (t.phase === 'pack' ? ' pack' : ''), SUITCASE, esc(big), (t.phase === 'during' ? '' : 'until ') + esc(t.name));
-    }
-    if (out) out = '<div class="sl-pair' + (t && out.indexOf('sl-streak') >= 0 ? '' : ' one') + '">' + out + '</div>';
+    if (t) out += '<div class="panel sl sl-trip' + (t.phase === 'pack' ? ' pack' : '') + '"><div class="sl-row"><span class="sl-ic">' + SUITCASE + '</span><span class="sl-tx"><b class="sl-line">' + esc(tripText(t)) + '</b>' +
+      (t.phase === 'pack' ? '<small>' + esc(packText(t)) + '</small>' : '') + '</span></div></div>';
     var wn = d.weather.now, wd = (d.weather.days || []).filter(function (w) { return w.date === today; })[0];
     if (wn) {
       var hrs = (d.weather.hourly || []).slice(0, 4).map(function (h) {
@@ -605,6 +598,12 @@
         hrs ? '<div class="hrs">' + hrs + '</div>' : '');
     }
     return '<div class="still-left">' + out + '</div>';
+  }
+  // The family streak, tucked into the top right of the frame's chores panel.
+  function stillStreak() {
+    if (!state.data.chores.some(function (c) { return c.freq !== 'bonus'; })) return '';
+    var k = familyStreak();
+    return '<span class="h2streak' + (k.lit ? ' on' : '') + '">' + flameSvg(22, k.lit) + '<b>' + k.count + '</b><span>day family streak</span></span>';
   }
   function familyHero() {
     var d = state.data;

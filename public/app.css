@@ -814,3 +814,11 @@ body.still .chore .ct{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orien
 .h3v{display:flex;align-items:center;gap:4px}
 .hr3 .wi svg{width:20px;height:20px}
 .hr3 b{font-size:15px}
+
+/* round 4: chores first, under the calendar's left edge; the trip countdown (one wide line) and
+   the weather on the right; the family streak sits in the chores panel's top right corner. */
+.still-left .sl-trip .sl-line{font-size:17px;line-height:1.25;letter-spacing:0}
+body.still .panel h2 .h2streak{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0}
+body.still .panel h2{display:flex;align-items:center}
+.h2streak svg{width:20px;height:22.5px;flex:none}
+.h2streak b{font-size:20px;font-weight:700;color:var(--ink,#2d2a32);font-variant-numeric:tabular-nums}
