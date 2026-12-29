@@ -396,6 +396,18 @@ export default {
     try {
       if (path.startsWith('/api/')) return await api(request, env, url);
       if (path === '/icon-preview') return new Response(iconPreview, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      if (path === '/frame-preview') {
+        // The colour e-ink picture (/?still=1) at the frame's own size, scaled down to fit this window.
+        const portrait = url.searchParams.get('orient') === 'portrait';
+        const fw = portrait ? 1200 : 1600, fh = portrait ? 1600 : 1200;
+        const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
+        const src = '/?still=1' + (pid ? '&p=' + pid : '');
+        const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>famdash frame preview</title>
+<style>html,body{margin:0;height:100%;background:#222;overflow:hidden}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block}</style>
+<iframe id="f" src="${src}"></iframe>
+<script>function fit(){var s=Math.min(innerWidth/${fw},innerHeight/${fh});document.getElementById('f').style.transform='scale('+s+')'}fit();addEventListener('resize',fit)</script>`;
+        return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      }
       if (path === '/frame') return await renderFrame(env, url, dashboardData, () => albumList(env));
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {

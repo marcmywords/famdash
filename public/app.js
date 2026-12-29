@@ -10,6 +10,10 @@
   // saver=1: a Windows screensaver (Lively Wallpaper and the like). Straight into photo mode,
   // no cursor, and taps don't close it, since the screensaver app closes itself on input.
   var SAVER = params.get('saver') === '1';
+  // still=1: the full dashboard as a still picture for a colour e-ink frame that refreshes every
+  // so often. Nothing that changes by the minute (no clock, no now-line), no buttons, no motion.
+  var STILL = params.get('still') === '1';
+  if (STILL) document.body.classList.add('still');
   if (SAVER) document.body.classList.add('saver');
   // Opened from the Home Screen icon: the page runs up under the status bar.
   if (window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) document.body.classList.add('standalone');
@@ -20,7 +24,7 @@
   var LONGDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   // person is 'family' (the shared Family calendar), 'everyone' (all calendars) or a person's id.
-  var state = { data: null, person: localStorage.getItem('famdash_person') || 'family', error: '' };
+  var state = { data: null, person: (STILL ? params.get('p') : localStorage.getItem('famdash_person')) || 'family', error: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -152,7 +156,7 @@
   var MIN_DAY = 180;
   function weekCols() {
     var calW = window.innerWidth - 44 - 300 - 16 - 52;
-    return Math.max(3, Math.min(7, Math.floor(calW / MIN_DAY)));
+    return Math.max(3, Math.min(7, Math.floor(calW / (STILL ? 150 : MIN_DAY))));
   }
   // Photo mode's strip runs the full width, so it fits a few more.
   function stripCols() {
@@ -259,12 +263,12 @@
       }
       var nowLine = '';
       var nowMin = localMinutes(new Date().toISOString(), tz);
-      if (nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
+      if (!STILL && nowMin > minH * 60 && nowMin < maxH * 60) nowLine = '<div class="nowline" style="top:' + ((nowMin - minH * 60) / span * 100).toFixed(2) + '%"></div>';
       // Only as many days as stay readable at this width, with arrows (or a swipe) to move along.
       var nShow = weekCols(), off = Math.max(0, Math.min(d.dates.length - nShow, state.dayOff || 0));
       state.dayOff = off; state.colsShown = nShow;
       var shown = d.dates.slice(off, off + nShow), gridCols = ' style="grid-template-columns:52px repeat(' + nShow + ',minmax(0,1fr))"';
-      var nav = nShow < d.dates.length ? '<div class="gut weeknav"><button data-wk="-1" aria-label="Earlier days"' + (off ? '' : ' disabled') + '>' + CHEV_L + '</button><button data-wk="1" aria-label="Later days"' + (off + nShow < d.dates.length ? '' : ' disabled') + '>' + CHEV_R + '</button></div>' : '<div class="gut"></div>';
+      var nav = nShow < d.dates.length && !STILL ? '<div class="gut weeknav"><button data-wk="-1" aria-label="Earlier days"' + (off ? '' : ' disabled') + '>' + CHEV_L + '</button><button data-wk="1" aria-label="Later days"' + (off + nShow < d.dates.length ? '' : ' disabled') + '>' + CHEV_R + '</button></div>' : '<div class="gut"></div>';
       board = '<div class="cal">' +
         '<div class="cal-head"' + gridCols + '>' + nav + shown.map(function (date) {
           return '<div class="col-head' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + '<div class="adps">' + allDayPills(date) + '</div></div>';
@@ -276,7 +280,9 @@
 
     app.className = '';
     app.innerHTML = '<div class="wrap">' +
-      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1><span class="time">' + esc(nowTime) + '</span></div>' + tripChip() + now +
+      '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
+        ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
+        : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear settings-btn" href="/settings" aria-label="Settings">' + GEAR_ICON + '</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
@@ -291,7 +297,7 @@
   function playIntro() {
     if (introDone) return;
     introDone = true;
-    if (TV || EINK || SAVER) return;
+    if (TV || EINK || SAVER || STILL) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     app.classList.add('intro');
     setTimeout(function () { app.classList.remove('intro'); }, 1400);
@@ -1053,7 +1059,7 @@
     window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
   });
   function checkIdle() {
-    if (photo.on || !state.data || !sheet.hidden || location.pathname !== '/') return;
+    if (STILL || photo.on || !state.data || !sheet.hidden || location.pathname !== '/') return;
     if (Date.now() - photo.lastInput > IDLE_MINUTES * 60 * 1000) startPhotos(false);
   }
 
@@ -1459,7 +1465,7 @@
      Native scrollbars are hidden; a thin rounded pill appears over whatever is scrolling and
      fades out about a second after it stops, like Safari. Dragging the pill scrolls too. */
   (function () {
-    if (EINK) return;
+    if (EINK || STILL) return;
     var pill = document.createElement('div');
     pill.className = 'fd-pill';
     document.body.appendChild(pill);

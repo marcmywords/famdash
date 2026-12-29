@@ -706,3 +706,10 @@ body.tv .addchore,body.eink .addchore{display:none}
 .who-card .wc{container-type:inline-size}
 @container (max-width:150px){.wl .wcount{display:none}.wl .streak{margin-right:0}}
 @container (max-width:115px){.wl .streak .shields{display:none}}
+/* still=1: the colour e-ink frame. The date stands where the clock was, with when the picture
+   was made underneath; nothing to tap and nothing that moves. */
+.time.stilldate{display:flex;flex-direction:column;line-height:1.05}
+.time.stilldate small{font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.2px;color:var(--mute);margin-top:4px}
+body.still .gear,body.still .addchore,body.still .undopill,body.still .panel h2 a,body.still .weeknav,body.still .pc-hint{display:none!important}
+body.still *{animation:none!important;transition:none!important}
+body.still .side{overflow:hidden}
