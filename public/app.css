@@ -691,3 +691,13 @@ body.tv .addchore,body.eink .addchore{display:none}
   .side{padding:14px 22px 16px 16px;margin:-14px -22px -16px -16px}
   .whobar{padding:10px 22px 30px;margin:-10px -22px -28px}
 }
+/* Person pills: name, streak and count on one centred line. Flame and number sit tight
+   together, the count follows at a lighter weight, and the count's right edge lines up
+   with the end of the progress bar. Numbers use even-width figures so they don't jiggle. */
+.wl{align-items:center;gap:0;height:20px}
+.wl .wn{flex:1;min-width:0;line-height:20px;overflow:hidden;text-overflow:ellipsis}
+.wl .streak{margin:0 10px 0 8px;gap:3px;height:20px;line-height:1;font-size:13.5px}
+.wl .streak svg{display:block;width:13px;height:15px;transform:translateY(-1px)}
+.wl .streak b{font-variant-numeric:tabular-nums;line-height:1}
+.wl .streak .shields{margin-left:2px}
+.wl .wcount{font-size:13px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px;color:var(--mute)}
