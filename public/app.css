@@ -901,3 +901,4 @@ body.still.full .still-top .sl-wx{flex:1.6 1 0;flex-direction:row;align-items:ce
 body.still.full .still-top .sl-wx .sl-row{flex:none}
 body.still.full .still-top .hrs{flex:1;margin:0;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--line);align-self:stretch}
 body.still.full.portrait .side>.panel:not(.hero){flex:1}
+body.still.full .sday .adp{white-space:normal}

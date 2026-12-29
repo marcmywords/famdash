@@ -272,7 +272,9 @@
         var pd = perDay[date], items = allDayPills(date, true).concat(pd.timed.map(function (it) { return evBlock(it, 'list'); }));
         var capE = stillFull() ? 5 : STILL_EVENTS;
         if (items.length > capE) items = items.slice(0, capE - 1).concat('<div class="smore">+' + (items.length - capE + 1) + ' more</div>');
-        return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + items.join('') + '</div>';
+        // Next week isn't meal planned until the weekend, so its empty dinner slots stay blank.
+        var meal = wk && !(d.meals.byDate || {})[date] ? '' : mealPill(date);
+        return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + meal + items.join('') + '</div>';
         }).join('') + '</div>';
       }).join('') + '</div>';
     } else if (MOBILE.matches) {
