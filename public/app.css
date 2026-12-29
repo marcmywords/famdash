@@ -902,3 +902,19 @@ body.still.full .still-top .sl-wx .sl-row{flex:none}
 body.still.full .still-top .hrs{flex:1;margin:0;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--line);align-self:stretch}
 body.still.full.portrait .side>.panel:not(.hero){flex:1}
 body.still.full .sday .adp{white-space:normal}
+/* full view, round 3: the desktop header (family name, date, trip, weather) across the top, then
+   a row with a small photo, the family streak and the month's race; chores get more height */
+body.still.full .top{display:flex!important;flex:none;padding:2px 4px 0}
+body.still.full .title h1{font-size:34px}
+body.still.full .title .time{font-size:24px}
+body.still.full .still-top{flex:none;height:auto;display:grid;grid-template-columns:220px minmax(0,1fr) minmax(0,1fr);gap:var(--fg);align-items:stretch}
+body.still.full .still-top .still-photo.small{width:100%;height:auto;aspect-ratio:auto;min-height:150px}
+body.still.full .still-top .sp-date{display:none}
+body.still.full .still-top .panel{margin:0}
+body.still.full .still-top .hero{padding:14px 16px}
+body.still.full .still-top .hero .hero-sub{display:none}
+body.still.full .still-top .board{padding:12px 16px 8px}
+body.still.full .still-top .board .hint,body.still.full .still-top .board .champ{display:none}
+body.still.full .still-top .board .brow{padding:3px 0}
+body.still.full.portrait .main{grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
+body.still.full.portrait .side{align-items:stretch}

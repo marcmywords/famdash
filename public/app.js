@@ -313,13 +313,15 @@
       document.body.classList.toggle('solo', !!person(state.person));
     }
     app.innerHTML = '<div class="wrap">' +
-      (STILL ? (stillFull() ? '<div class="still-top">' + stillLeft() + '</div>' : stillPhotoHtml()) : '') +
+      (STILL && !stillFull() ? stillPhotoHtml() : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
-        ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
+        ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '</span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
       '<button class="gear photos-btn" data-photos aria-label="Photo mode" title="Photo mode">' + PHOTO_ICON + '</button>' +
       '<a class="gear settings-btn" href="/settings" aria-label="Settings">' + GEAR_ICON + '</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
+      // The frame's full view: under the header, a small photo, the family streak and the month's race.
+      (stillFull() ? '<div class="still-top">' + stillPhotoHtml() + familyHero() + (d.chores.some(function (c) { return c.freq !== 'bonus'; }) ? leaderboard() : '') + '</div>' : '') +
       '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + (person(state.person) ? '' : photoSlot()) + choresPanel() + (person(state.person) ? photoSlot() : '') + '</aside></div>' +
       '</div>';
     playIntro();
