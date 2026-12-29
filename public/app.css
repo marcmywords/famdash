@@ -846,3 +846,19 @@ body.still .cwho .av{flex:none}
 body.still .ccount{margin-left:4px;flex:none}
 body.still .sday .evb .etm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .still-left .sl-trip .sl-line{font-size:16px}
+/* round 5b: room for full names in each chores header, and an hourly strip short enough to fit */
+body.still .cwho{gap:5px}
+body.still .cwho .av{width:24px;height:24px;font-size:11px}
+body.still .cwho .streak{font-size:13px}
+body.still .cwho .streak svg{width:12px;height:14px}
+body.still .ccount{font-size:12.5px;margin-left:2px}
+.still-left .sl-trip{padding:14px 16px}
+.still-left .sl-trip .sl-row{column-gap:12px}
+.still-left .sl-trip .sl-line{font-size:15px}
+.hrs{margin-top:10px}
+.hr3{gap:3px}
+.h3v{gap:2px}
+.hr3 .wi svg{width:22px;height:22px}
+.hr3 b{font-size:16px}
+.h3t{font-size:12px}
+.h3r{font-size:11px}
