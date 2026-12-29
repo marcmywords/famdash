@@ -307,15 +307,14 @@
     mountPhotoCard();
     if (STILL) { mountStillPhoto(); fitStillLeft(); }
   }
-  // Portrait frame: keep only as many hourly rows as let the left column end level with the
-  // chores beside it; the rows left then spread out to fill the card.
+  // Portrait frame: the hourly strip shows only when the left column still ends no lower than
+  // the chores beside it; the weather card then stretches to meet the chores' bottom edge.
   function fitStillLeft() {
     var left = app.querySelector('.still-left'), chores = left && left.parentNode.querySelector(':scope>.panel');
     if (!left || !chores || !document.body.classList.contains('portrait')) return;
     left.style.alignSelf = chores.style.alignSelf = 'flex-start';
-    var rows = left.querySelectorAll('.hr3'), n = rows.length;
-    while (n > 0 && left.offsetHeight > chores.offsetHeight + 1) rows[--n].remove();
-    if (!n) { var box = left.querySelector('.hrs'); if (box) box.remove(); }
+    var box = left.querySelector('.hrs');
+    if (box && left.offsetHeight > chores.offsetHeight + 1) box.remove();
     left.style.alignSelf = chores.style.alignSelf = '';
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
@@ -587,20 +586,20 @@
       return '<div class="panel sl ' + cls + '"><div class="sl-row"><span class="sl-ic">' + icon + '</span><span class="sl-tx"><b>' + big + '</b><small>' + small + '</small></span></div>' + (extra || '') + '</div>';
     }
     if (d.chores.some(function (c) { return c.freq !== 'bonus'; })) {
-      var k = familyStreak(), ok = k.due.filter(function (r) { return r.ok; }).length;
-      out += card('sl-streak' + (k.lit ? ' on' : ''), flameSvg(30, k.lit), k.count + ' day streak',
-        'Family' + (k.due.length ? ' · ' + ok + ' of ' + k.due.length + ' done today' : ''));
+      var k = familyStreak();
+      out += card('sl-streak' + (k.lit ? ' on' : ''), flameSvg(30, k.lit), k.count + (k.count === 1 ? ' day' : ' days'), 'family streak');
     }
     var t = d.trip;
     if (t) {
       var big = t.phase === 'during' ? (t.days === 0 ? 'Today' : 'Now') : t.days === 1 ? 'Tomorrow' : t.days + ' days';
       out += card('sl-trip' + (t.phase === 'pack' ? ' pack' : ''), SUITCASE, esc(big), (t.phase === 'during' ? '' : 'until ') + esc(t.name));
     }
+    if (out) out = '<div class="sl-pair' + (t && out.indexOf('sl-streak') >= 0 ? '' : ' one') + '">' + out + '</div>';
     var wn = d.weather.now, wd = (d.weather.days || []).filter(function (w) { return w.date === today; })[0];
     if (wn) {
-      var hrs = (d.weather.hourly || []).map(function (h) {
+      var hrs = (d.weather.hourly || []).slice(0, 4).map(function (h) {
         var lab = h.hour === 12 ? 'Noon' : h.hour === 0 ? 'Midnight' : (h.hour % 12 || 12) + (h.hour < 12 ? ' AM' : ' PM');
-        return '<div class="hr3">' + wxIcon(h) + '<span class="h3t">' + lab + '</span><b>' + h.temp + '°</b><span class="h3r">' + (h.rain ? h.rain + '%' : '') + '</span></div>';
+        return '<div class="hr3"><span class="h3t">' + lab + '</span>' + wxIcon(h) + '<b>' + h.temp + '°</b><span class="h3r">' + (h.rain ? h.rain + '%' : '') + '</span></div>';
       }).join('');
       out += card('sl-wx', wxIcon(wn), wn.temp + '°', esc(wn.text) + (wd && wd.high != null ? '<br>High ' + wd.high + '° · Low ' + wd.low + '°' : ''),
         hrs ? '<div class="hrs">' + hrs + '</div>' : '');

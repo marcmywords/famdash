@@ -792,3 +792,18 @@ body.still.portrait .side>.still-left{flex:0 0 290px}
 .h3r{justify-self:end;color:#3d8fe0;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 .smore{font-size:13px;font-weight:700;color:var(--mute);padding:2px 4px 0}
 body.still .chore .ct{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* round 3b: streak and countdown as two small tiles side by side; the next four three-hour
+   steps as a strip across the bottom of the weather card. */
+.sl-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sl-pair.one{grid-template-columns:1fr}
+.sl-pair .sl-row{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.sl-pair .sl-ic{width:34px;height:34px;border-radius:10px}
+.sl-pair .sl-ic>svg{width:19px;height:19px}
+.sl-pair .sl-streak .sl-ic>svg{width:18px;height:22px}
+.sl-pair .sl-tx b{font-size:21px}
+.hrs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-content:stretch;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.hr3{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;font-size:14px}
+.hr3 .wi svg{width:24px;height:24px}
+.h3t{font-size:12.5px}
+.h3r{justify-self:auto;font-size:12px;min-height:15px}
