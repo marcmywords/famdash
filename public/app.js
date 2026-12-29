@@ -658,7 +658,7 @@
   function stillWeek(p) {
     var d = state.data, out = '', days = 0;
     d.dates.slice(1, 8).forEach(function (date) {
-      if (days >= 4) return;
+      if (days >= 3) return;
       var list = d.chores.filter(function (c) { return c.freq !== 'bonus' && (d.choreDays[date] || []).indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
       if (!list.length) return;
       days++;
@@ -666,7 +666,7 @@
         return '<i class="ci">' + iconSvg(c.iconName) + '</i>' + esc(c.title);
       }).join('</span><span>') + '</span>' + (list.length > 3 ? '<small>+' + (list.length - 3) + ' more</small>' : '') + '</div>';
     });
-    return '<div class="panel sweek"><h2>Coming up</h2>' + (out || '<div class="none">Nothing else this week</div>') + '</div>';
+    return '<div class="panel sweek pc-' + esc(p.color) + '"><h2>Coming up</h2>' + (out || '<div class="none">Nothing else this week</div>') + '</div>';
   }
   function familyHero() {
     var d = state.data;
