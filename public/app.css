@@ -870,3 +870,18 @@ body.still .main{gap:var(--fg)}
 body.still .side,body.still.portrait .side{gap:var(--fg);padding:0 var(--fg) var(--fg) var(--fg);margin:0 calc(-1 * var(--fg)) calc(-1 * var(--fg))}
 body.still .still-left{gap:var(--fg)}
 body.still .still-photo,body.still .cal,body.still .panel{border-radius:var(--fr)}
+
+/* streak paused for a trip or vacation: a quiet pause mark in the week row */
+.wk.paused i{background:#efecfb;color:#7c6bd6}
+.wk.paused i svg{width:13px;height:13px}
+/* the frame's full view (Siri: "show the full dashboard"): the photo shrinks to a small card at
+   the top of the right column and the week and chores take the room */
+body.still.full .main{flex:1 1 0;min-height:0}
+body.still.full .still-cal{display:flex;flex-direction:column}
+body.still.full .still-week{flex:1;min-height:0}
+body.still.full .sday{overflow:hidden}
+body.still .still-photo.small{flex:none;width:100%;aspect-ratio:4/3;min-height:0}
+.still-photo.small .sp-date{font-size:20px;letter-spacing:-.2px;padding:40px 14px 12px}
+/* a person's view (Siri: "show my dashboard"): one person's chores across the whole panel */
+body.still.solo .side>.panel:not(.hero) .cgroup{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;align-content:start}
+body.still.solo .cgroup>.cwho,body.still.solo .cgroup>.hbar,body.still.solo .cgroup>.smore,body.still.solo .cgroup>.none{grid-column:1/-1}

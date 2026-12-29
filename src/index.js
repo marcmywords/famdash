@@ -17,12 +17,12 @@ import { getMeals, mealsForDates } from './meals.js';
 import { choresFor, cleanChore, describe } from './chores.js';
 import { loadConfig, publicConfig, mergeSettings } from './config.js';
 import { getAlbum } from './photos.js';
-import { getStreaks, MAX_SHIELDS } from './streaks.js';
+import { getStreaks, pausedBy, MAX_SHIELDS } from './streaks.js';
 import { nextTrip, detectTrips, allTrips } from './trips.js';
 import { renderFrame, renderFramePng } from './frame.js';
 import { ICONS, iconFor } from './choreicons.js';
 import { weatherSvg, weatherLine, FORK_LINE } from './icons.js';
-import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
+import { handleVoice, voiceKeyOk, localEvents, voiceCalendars, currentView } from './voice.js';
 
 // A short version tag so every screen loads new styles and scripts after a deploy.
 const VER = (() => {
@@ -157,8 +157,18 @@ export async function dashboardData(env, { days = 7 } = {}) {
     hourly: (weather.hourly || []).map((w) => ({ ...w, line: weatherLine(w.icon, 22) })),
     forkSvg: FORK_LINE,
   };
-  const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
   const found = await foundTrips(env, cfg, tz, today).catch(() => []);
+  // Streaks pause on days set in Settings and, unless turned off, on trip days. Trip days are
+  // logged as they happen, so they still count once the trip has left the calendar.
+  const tripsAll = allTrips(found, cfg.trips, cfg.tripOverrides);
+  const onTrip = cfg.pauseOnTrips !== false && tripsAll.some((t) => !t.hidden && t.start <= today && today <= (t.end || t.start));
+  let pauseLog = (await env.FAMDASH.get('streakpaused', 'json')) || [];
+  if (onTrip && !pauseLog.includes(today)) {
+    pauseLog = pauseLog.concat(today).filter((x) => x >= addDays(today, -400));
+    await env.FAMDASH.put('streakpaused', JSON.stringify(pauseLog));
+  }
+  const isPaused = pausedBy(cfg.streakPauses, pauseLog);
+  const streaks = await getStreaks(env, chores, cfg.people, today, isPaused).catch(() => ({}));
   const bonusLog = (await env.FAMDASH.get('bonuslog', 'json')) || [];
   const bonusDoneIds = new Set(bonusLog.map((e) => e.choreId));
   const pub = publicConfig(cfg);
@@ -172,7 +182,9 @@ export async function dashboardData(env, { days = 7 } = {}) {
     icons: Object.fromEntries([...new Set(chores.map((c) => iconFor(c)).concat(['sparkle', 'check-circle']))].map((n) => [n, ICONS[n]])),
     choreDays: choresFor(chores, dates),
     done, streaks, maxShields: MAX_SHIELDS,
-    trip: nextTrip(allTrips(found, cfg.trips, cfg.tripOverrides), today, cfg.packDays ?? 7),
+    trip: nextTrip(tripsAll, today, cfg.packDays ?? 7),
+    pausedToday: isPaused(today), pausedOnTrip: onTrip,
+    display: currentView(await env.FAMDASH.get('display', 'json')),
     bonus: chores.filter((c) => c.freq === 'bonus' && (c.again || !(c.claimed || bonusDoneIds.has(c.id)))).map((c) => ({ ...c, iconName: iconFor(c) })),
     bonusToday: bonusLog.filter((e) => e.date === today),
   };
@@ -405,7 +417,7 @@ export default {
         const portrait = url.searchParams.get('orient') === 'portrait';
         const fw = portrait ? 1200 : 1600, fh = portrait ? 1600 : 1200;
         const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
-        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '') + (/^\d+$/.test(url.searchParams.get('seed') || '') ? '&seed=' + url.searchParams.get('seed') : '');
+        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '') + (/^\d+$/.test(url.searchParams.get('seed') || '') ? '&seed=' + url.searchParams.get('seed') : '') + (/^(photo|full)$/.test(url.searchParams.get('view') || '') ? '&view=' + url.searchParams.get('view') : '');
         // native=1 leaves it at full size (for a full-page capture at the panel's own pixels).
         // y=N shifts it up N pixels, so a short window can capture the lower part.
         const native = url.searchParams.get('native') === '1';

@@ -50,6 +50,8 @@ export function publicConfig(cfg) {
     trips: cfg.trips || [],
     tripOverrides: cfg.tripOverrides || {},
     packDays: cfg.packDays ?? 7,
+    pauseOnTrips: cfg.pauseOnTrips !== false,
+    streakPauses: cfg.streakPauses || [],
     photos: { album: (cfg.photos && cfg.photos.album) || '', seconds: (cfg.photos && cfg.photos.seconds) || 60 },
   };
 }
@@ -112,6 +114,12 @@ export function mergeSettings(cfg, input) {
   }
   if (Array.isArray(input.trips)) next.trips = cleanTrips(input.trips);
   if (input.tripOverrides) next.tripOverrides = cleanOverrides(input.tripOverrides);
+  if (input.pauseOnTrips != null) next.pauseOnTrips = Boolean(input.pauseOnTrips);
+  if (Array.isArray(input.streakPauses)) {
+    const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+    next.streakPauses = input.streakPauses.map((r) => ({ start: ymd(r.start), end: ymd(r.end) || ymd(r.start) }))
+      .filter((r) => r.start && r.end >= r.start).slice(0, 20);
+  }
   if (input.packDays != null) next.packDays = Math.min(14, Math.max(0, Math.round(Number(input.packDays)) || 0));
   if (input.photos && typeof input.photos === 'object') {
     const secs = Number(input.photos.seconds);

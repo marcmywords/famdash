@@ -14,6 +14,15 @@
   // so often. Nothing that changes by the minute (no clock, no now-line), no buttons, no motion.
   var STILL = params.get('still') === '1';
   var STILL_EVENTS = 4, STILL_CHORES = 4; // the most a day column, or a person's chores, shows on the frame
+  // What the frame shows: 'photo' (the big photo), 'full' (a small photo, more room for the week
+  // and chores) or 'person'. Siri sets it; ?view= and ?p= on the address override it for previews.
+  function stillFull() { return STILL && state.view === 'full'; }
+  function stillPhotoHtml() {
+    var d = state.data;
+    if (!(d.photos && d.photos.album)) return '';
+    return '<div class="still-photo' + (stillFull() ? ' small' : '') + '" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""><div class="sp-date">' +
+      esc(new Date().toLocaleDateString('en-US', { timeZone: d.tz, weekday: 'long', month: 'long', day: 'numeric' })) + '</div></div>';
+  }
   if (STILL) document.body.classList.add('still');
   if (SAVER) document.body.classList.add('saver');
   // Opened from the Home Screen icon: the page runs up under the status bar.
@@ -259,7 +268,8 @@
         // At most four things a day, so a busy day can't push the photo off the frame; past
         // that, three and a "+N more" line.
         var pd = perDay[date], items = allDayPills(date, true).concat(pd.timed.map(function (it) { return evBlock(it, 'list'); }));
-        if (items.length > STILL_EVENTS) items = items.slice(0, STILL_EVENTS - 1).concat('<div class="smore">+' + (items.length - STILL_EVENTS + 1) + ' more</div>');
+        var capE = stillFull() ? 9 : STILL_EVENTS;
+        if (items.length > capE) items = items.slice(0, capE - 1).concat('<div class="smore">+' + (items.length - capE + 1) + ' more</div>');
         return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + items.join('') + '</div>';
       }).join('') + '</div></div>';
     } else if (MOBILE.matches) {
@@ -292,9 +302,13 @@
     }
 
     app.className = '';
-    if (STILL) document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
+    if (STILL) {
+      document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
+      document.body.classList.toggle('full', stillFull());
+      document.body.classList.toggle('solo', !!person(state.person));
+    }
     app.innerHTML = '<div class="wrap">' +
-      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""><div class="sp-date">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '</div></div>' : '') +
+      (STILL && !stillFull() ? stillPhotoHtml() : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
@@ -352,16 +366,18 @@
     var hero = person(state.person) ? streakHero(person(state.person)) : familyHero();
     var html = hero;
     if (STILL) html = '';
-    html += '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a>' + (STILL ? stillStreak() : '') + '</h2>';
+    var solo = person(state.person);
+    html += '<div class="panel"><h2>' + (STILL && solo ? esc(solo.name) + '\'s chores' : 'Today\'s chores') + ' <a href="/chores">Edit</a>' + (STILL ? stillStreak() : '') + '</h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
       var stp = choreStats(p.id), more = '';
-      if (STILL && list.length > STILL_CHORES) {
+      var capC = stillFull() ? 6 : person(state.person) ? 8 : STILL_CHORES;
+      if (STILL && list.length > capC) {
         // On the frame: what's still to do comes first, then "+N more" past the fourth.
         list = list.filter(function (c) { return !doneEntry(done, c, p.id); }).concat(list.filter(function (c) { return doneEntry(done, c, p.id); }));
-        more = '<div class="smore">+' + (list.length - STILL_CHORES + 1) + ' more</div>';
-        list = list.slice(0, STILL_CHORES - 1);
+        more = '<div class="smore">+' + (list.length - capC + 1) + ' more</div>';
+        list = list.slice(0, capC - 1);
       }
       html += '<div class="cgroup pc-' + esc(p.color) + '"><div class="cwho">' + avatar(p) + '<span class="cname">' + esc(p.name) + '</span>' + streakChip(p.id, 18) + (STILL && stp.total ? '<span class="ccount">' + stp.done + '/' + stp.total + '</span>' : '') + '</div>' +
         (stp.total ? '<div class="hbar thin' + (stp.done === stp.total ? ' full' : '') + '"><span style="width:' + Math.round(stp.done / stp.total * 100) + '%"></span></div>' : '');
@@ -531,6 +547,13 @@
       if (DEMO) demoData(d);
       if (STILL && params.get('stress') === '1') stressData(d);
       state.data = d;
+      if (STILL) {
+        var disp = d.display || {}, pinned = params.get('view') || params.get('p');
+        state.view = params.get('view') || (params.get('p') ? 'person' : disp.view || 'photo');
+        if (!params.get('p')) state.person = !params.get('view') && disp.view === 'person' && disp.person ? disp.person : 'family';
+        // Follow Siri's changes: look again every minute unless the address pins a view.
+        if (!pinned && !state.following) { state.following = true; setInterval(load, 60000); }
+      }
       if (state.person !== 'family' && state.person !== 'everyone' && !person(state.person)) state.person = 'family';
       renderDashboard();
     }).catch(function (err) {
@@ -558,10 +581,11 @@
     var html = '<div class="wkrow' + (intro ? ' intro' : '') + '">';
     for (var i = 0; i < 7; i++) {
       var date = addDaysYmd(mon, i), code = date === today ? todayCode : date > today ? 'ahead' : (hist[date] || 'none');
-      var cls = { f: 'full', s: 'saved', m: 'miss', none: 'nochores', ahead: 'ahead', open: 'open' }[code] || 'nochores';
+      if (date === today && state.data.pausedToday) code = 'p';
+      var cls = { f: 'full', s: 'saved', m: 'miss', none: 'nochores', ahead: 'ahead', open: 'open', p: 'paused' }[code] || 'nochores';
       var cel = date === today && code === 'f' && state.celebrate && state.celebrate.pid === id ? ' popin' : '';
       html += '<span class="wk ' + cls + (date === today ? ' today' : '') + cel + '" style="--i:' + i + '"><small>' + DAY[dowOf(date)].slice(0, 2) + '</small><i>' +
-        (cls === 'full' ? CHECK : cls === 'saved' ? SHIELD : '') + '</i></span>';
+        (cls === 'full' ? CHECK : cls === 'saved' ? SHIELD : cls === 'paused' ? PAUSE_ICON : '') + '</i></span>';
     }
     return html + '</div>';
   }
@@ -573,10 +597,11 @@
     var d = state.data, s = (d.streaks || {})._family || { base: 0, best: 0, hist: {} };
     var rows = d.people.map(function (p) { var st = choreStats(p.id); return { p: p, due: st.total, done: st.done, ok: st.total > 0 && st.done === st.total }; });
     var due = rows.filter(function (r) { return r.due; });
-    var finished = due.length > 0 && due.every(function (r) { return r.ok; });
+    var paused = !!d.pausedToday;
+    var finished = !paused && due.length > 0 && due.every(function (r) { return r.ok; });
     var count = s.base + (finished ? 1 : 0);
-    return { count: count, best: Math.max(s.best || 0, count), finished: finished, rows: rows, due: due, hist: s.hist || {},
-      lit: finished || (!due.length && s.base > 0), left: due.filter(function (r) { return !r.ok; }) };
+    return { count: count, best: Math.max(s.best || 0, count), finished: finished, rows: rows, due: due, hist: s.hist || {}, paused: paused,
+      lit: finished || ((paused || !due.length) && s.base > 0), left: due.filter(function (r) { return !r.ok; }) };
   }
   // The frame's left column: three cards on one grid (icon, a big line, a small line), the
   // weather card stretching to the bottom with the next hours in three-hour steps.
@@ -597,20 +622,22 @@
       out += card('sl-wx', wxIcon(wn), wn.temp + '°', esc(wn.text) + (wd && wd.high != null ? '<br>High ' + wd.high + '° · Low ' + wd.low + '°' : ''),
         hrs ? '<div class="hrs">' + hrs + '</div>' : '');
     }
-    return '<div class="still-left">' + out + '</div>';
+    return '<div class="still-left">' + (stillFull() ? stillPhotoHtml() : '') + out + '</div>';
   }
   // The family streak, tucked into the top right of the frame's chores panel.
   function stillStreak() {
     if (!state.data.chores.some(function (c) { return c.freq !== 'bonus'; })) return '';
-    var k = familyStreak();
-    return '<span class="h2streak' + (k.lit ? ' on' : '') + '">' + flameSvg(22, k.lit) + '<b>' + k.count + '</b><span>day family streak</span></span>';
+    var solo = person(state.person);
+    var k = solo ? streakOf(solo.id) : familyStreak();
+    return '<span class="h2streak' + (k.lit ? ' on' : '') + '">' + flameSvg(22, k.lit) + '<b>' + k.count + '</b><span>' + (solo ? 'day streak' : 'day family streak') + '</span></span>';
   }
   function familyHero() {
     var d = state.data;
     if (!d.chores.some(function (c) { return c.freq !== 'bonus'; })) return '';
     var k = familyStreak();
     var cel = state.celebrate && state.celebrate.pid === '_family' ? ' celebrate' : '';
-    var msg = !k.due.length ? (k.count ? 'No chores today. The family streak is safe.' : 'No chores today.')
+    var msg = k.paused ? pausedMsg('The family streak')
+      : !k.due.length ? (k.count ? 'No chores today. The family streak is safe.' : 'No chores today.')
       : k.finished ? 'Everyone is done. The family streak keeps going!'
       : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one to finish.' : k.left.length + ' people still have chores to finish.');
     var who = k.due.map(function (r) { return '<span class="fwho' + (r.ok ? ' ok' : '') + '" title="' + esc(r.p.name) + (r.ok ? ' is done' : ' has chores left') + '">' + avatar(r.p) + '</span>'; }).join('');
@@ -620,6 +647,10 @@
       weekRow('_family', k.hist, k.finished ? 'f' : 'open') +
       (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') + '</div>';
   }
+  function pausedMsg(whose) {
+    return whose + (state.data.pausedOnTrip ? ' is paused while you\'re away.' : ' is paused today.') + ' Chores done today don\'t count either way.';
+  }
+  var PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10M15 7v10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   function sparks() { return '<i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>'; }
   var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
   function tripText(t) {
@@ -649,10 +680,11 @@
   // Streak right now: days through yesterday, plus today once today's chores are all done.
   function streakOf(pid) {
     var st = choreStats(pid), s = (state.data.streaks || {})[pid] || { base: 0, best: 0 };
-    var finished = st.total > 0 && st.done === st.total;
+    var paused = !!state.data.pausedToday;
+    var finished = !paused && st.total > 0 && st.done === st.total;
     var count = s.base + (finished ? 1 : 0);
     var run = (s.run || 0) + (finished ? 1 : 0);
-    return { count: count, best: Math.max(s.best, count), finished: finished, due: st.total, done: st.done, lit: finished || (st.total === 0 && s.base > 0),
+    return { count: count, best: Math.max(s.best, count), finished: finished, due: st.total, done: st.done, lit: finished || ((paused || st.total === 0) && s.base > 0), paused: paused,
       shields: s.shields || 0, monthBest: Math.max(s.monthBest || 0, run), monthDays: (s.monthDays || 0) + (finished ? 1 : 0), lastMonth: s.lastMonth };
   }
   function streakChip(pid, size) {
@@ -663,7 +695,8 @@
   function streakHero(p) {
     var k = streakOf(p.id);
     var cel = state.celebrate && state.celebrate.pid === p.id ? ' celebrate' : '';
-    var msg = k.due === 0 ? (k.count ? 'No chores today. Your streak is safe.' : 'No chores today.')
+    var msg = k.paused ? pausedMsg('Your streak')
+      : k.due === 0 ? (k.count ? 'No chores today. Your streak is safe.' : 'No chores today.')
       : k.finished ? 'All done today. Nice work!'
       : 'Finish ' + (k.due - k.done === 1 ? 'your last chore' : 'your ' + (k.due - k.done) + ' chores') + ' to ' + (k.count ? 'keep your streak going.' : 'start a streak.');
     var s = (state.data.streaks || {})[p.id] || {};
@@ -1372,6 +1405,17 @@
       }).join('') + '</select>';
     html += sec('Trips', 'famdash finds trips in your calendars from hotel stays, flights and trip events, and counts down to the next one. Bookings that run into each other count as one trip.', trips);
 
+    // Streak pause
+    cfg.streakPauses = cfg.streakPauses || [];
+    var pz = '<label class="check"><input type="checkbox" id="pauseOnTrips"' + (cfg.pauseOnTrips !== false ? ' checked' : '') + '> Pause streaks on trip days</label>';
+    cfg.streakPauses.forEach(function (r, i) {
+      pz += '<div class="tcard"><div class="tdates"><label class="mini">From<input type="date" data-pstart="' + i + '" value="' + esc(r.start) + '"></label>' +
+        '<label class="mini">Through<input type="date" data-pend="' + i + '" value="' + esc(r.end || '') + '"></label>' +
+        '<button type="button" class="undo" data-pdel="' + i + '" aria-label="Remove pause">×</button></div></div>';
+    });
+    pz += '<button type="button" class="btn ghost wide" id="addPause">Pause streaks for other dates</button>';
+    html += sec('Streak pause', 'On a paused day nobody\'s streak grows or breaks, the family\'s included. Trips come from the Trips list above, so hide a trip there if it shouldn\'t pause anything.', pz);
+
     // Photo mode
     var ph = cfg.photos || { album: '', seconds: 60 };
     html += sec('Photo mode', 'In Google Photos, open the album, tap Share, then <b>Create link</b> or <b>Copy link</b>, and paste it here. famdash switches to photos after ' + IDLE_MINUTES + ' minutes with no taps, or when you press the photo button. A tap goes back.',
@@ -1458,6 +1502,10 @@
     });
     var af = document.getElementById('addFrame');
     if (af) af.onclick = function () { readInputs(cfg); cfg.frames.push({ id: 'frame' + (cfg.frames.length + 1), name: 'Frame ' + (cfg.frames.length + 1), orient: 'portrait', mode: 'calendar', view: 'family' }); drawSettings(cfg); };
+    document.getElementById('addPause').onclick = function () { readInputs(cfg); var t = state.data && state.data.today || ''; cfg.streakPauses.push({ start: t, end: t }); drawSettings(cfg); };
+    app.querySelectorAll('[data-pdel]').forEach(function (b) {
+      b.onclick = function () { readInputs(cfg); cfg.streakPauses.splice(Number(b.getAttribute('data-pdel')), 1); drawSettings(cfg); };
+    });
     document.getElementById('addTrip').onclick = function () { readInputs(cfg); cfg.trips.push({ name: '', start: '', end: '' }); drawSettings(cfg); };
     app.querySelectorAll('[data-tdel]').forEach(function (b) {
       b.onclick = function () { readInputs(cfg); cfg.trips.splice(Number(b.getAttribute('data-tdel')), 1); drawSettings(cfg); };
@@ -1489,6 +1537,9 @@
     app.querySelectorAll('[data-tstart]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tstart'))]; if (t) t.start = i.value; });
     app.querySelectorAll('[data-tend]').forEach(function (i) { var t = cfg.trips[Number(i.getAttribute('data-tend'))]; if (t) t.end = i.value; });
     var pd = document.getElementById('packDays'); if (pd) cfg.packDays = Number(pd.value);
+    var pt = document.getElementById('pauseOnTrips'); if (pt) cfg.pauseOnTrips = pt.checked;
+    app.querySelectorAll('[data-pstart]').forEach(function (i) { var r = (cfg.streakPauses || [])[Number(i.getAttribute('data-pstart'))]; if (r) r.start = i.value; });
+    app.querySelectorAll('[data-pend]').forEach(function (i) { var r = (cfg.streakPauses || [])[Number(i.getAttribute('data-pend'))]; if (r) r.end = i.value; });
     app.querySelectorAll('[data-fname]').forEach(function (i) { var f = cfg.frames[Number(i.getAttribute('data-fname'))]; if (f) f.name = i.value; });
     app.querySelectorAll('[data-fview]').forEach(function (i) { var f = cfg.frames[Number(i.getAttribute('data-fview'))]; if (f) f.view = i.value; });
     cfg.tripOverrides = cfg.tripOverrides || {};

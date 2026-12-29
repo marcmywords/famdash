@@ -20,3 +20,26 @@ test('title with a trailing when', () => {
 test('spoken lists', () => {
   assert.equal(listWords(['a', 'b', 'c']), 'a, b and c');
 });
+
+import { matchChores, parseView, currentView } from '../src/voice.js';
+
+test('a spoken chore finds its title, and close calls come back as choices', () => {
+  const chores = [{ title: 'Unload dishwasher' }, { title: 'Clean the kitchen' }, { title: 'Clean out lunchbox & hang backpack' }, { title: 'Vacuum' }];
+  assert.deepEqual(matchChores('the dishes', chores).map((c) => c.title), ['Unload dishwasher']);
+  assert.deepEqual(matchChores('vacuuming', chores).map((c) => c.title), ['Vacuum']);
+  assert.deepEqual(matchChores('clean the kitchen', chores).map((c) => c.title), ['Clean the kitchen']);
+  assert.equal(matchChores('clean', chores).length, 2);
+  assert.equal(matchChores('feed the cat', chores).length, 0);
+});
+
+test('Siri view words', () => {
+  const cfg = { people: [{ id: 'connor', name: 'Connor' }, { id: 'marc', name: 'Marc' }] };
+  assert.deepEqual(parseView(cfg, null, 'the full dashboard'), { view: 'full' });
+  assert.deepEqual(parseView(cfg, null, 'family'), { view: 'full' });
+  assert.deepEqual(parseView(cfg, { id: 'marc' }, 'my dashboard'), { view: 'person', person: 'marc' });
+  assert.deepEqual(parseView(cfg, null, "Connor's dashboard"), { view: 'person', person: 'connor' });
+  assert.deepEqual(parseView(cfg, null, 'the photo'), { view: 'photo' });
+  assert.ok(parseView(cfg, null, 'my dashboard').error);
+  assert.deepEqual(currentView({ view: 'person', person: 'marc', until: 10, back: 'full' }, 20), { view: 'full' });
+  assert.deepEqual(currentView({ view: 'person', person: 'marc', until: 30 }, 20), { view: 'person', person: 'marc' });
+});

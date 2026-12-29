@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { advanceTo, fresh } from '../src/streaks.js';
+import { advanceTo, fresh, pausedBy } from '../src/streaks.js';
 
 const people = [{ id: 'a' }, { id: 'b' }];
 // a: every day. b: Mondays and Wednesdays (2026-12-21 is a Monday).
@@ -80,4 +80,18 @@ test('a shared chore checked by one person counts for everyone on it', async () 
   assert.deepEqual(dayStatus(shared, { 'k:a': { by: 'a' } }, 'b', '2026-12-28'), { due: 1, done: 1 });
   assert.deepEqual(dayStatus(each, { 't:a': { by: 'a' } }, 'a', '2026-12-28'), { due: 1, done: 1 });
   assert.deepEqual(dayStatus(each, { 't:a': { by: 'a' } }, 'b', '2026-12-28'), { due: 1, done: 0 });
+});
+
+test('paused days (a trip) neither grow nor break a streak, for people or the family', async () => {
+  // a finishes the 20th to 22nd, is away the 23rd to 25th doing nothing, then finishes the 26th and 27th.
+  const done = {
+    '2026-12-20': { c1: {} }, '2026-12-21': { c1: {}, c2: {} }, '2026-12-22': { c1: {} },
+    '2026-12-26': { c1: {} }, '2026-12-27': { c1: {} },
+  };
+  const isPaused = pausedBy([{ start: '2026-12-24', end: '2026-12-25' }], ['2026-12-23']);
+  const s = await advanceTo({ through: '', people: {} }, chores, people, '2026-12-27', async (d) => done[d], () => 0, 400, isPaused);
+  assert.equal(s.people.a.streak, 5);
+  assert.equal(s.people.a.hist['2026-12-24'], 'p');
+  assert.equal(s.family.hist['2026-12-23'], 'p');
+  assert.equal(s.family.streak, 5);
 });
