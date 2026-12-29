@@ -13,6 +13,7 @@
   // still=1: the full dashboard as a still picture for a colour e-ink frame that refreshes every
   // so often. Nothing that changes by the minute (no clock, no now-line), no buttons, no motion.
   var STILL = params.get('still') === '1';
+  var STILL_EVENTS = 4, STILL_CHORES = 4; // the most a day column, or a person's chores, shows on the frame
   if (STILL) document.body.classList.add('still');
   if (SAVER) document.body.classList.add('saver');
   // Opened from the Home Screen icon: the page runs up under the status bar.
@@ -234,11 +235,12 @@
       return meal ? '<button class="meal" data-meal="' + date + '"><span class="mi">🍴</span><span class="mt">' + esc(meal.title) + '</span></button>'
         : '<div class="meal empty"><span class="mi">🍴</span><span class="mt">No dinner planned</span></div>';
     }
-    function allDayPills(date) {
-      return perDay[date].allDay.map(function (e) {
+    function allDayPills(date, asList) {
+      var out = perDay[date].allDay.map(function (e) {
         var ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
         return '<button class="adp pc-' + esc(c) + '" data-ev="' + esc(e.id) + '">' + esc(e.title) + eventDots(e) + '</button>';
-      }).join('');
+      });
+      return asList ? out : out.join('');
     }
     function evBlock(it, mode) {
       var e = it.ev, ps = personsFor(e), c = ps.length === 1 ? ps[0].color : 'black';
@@ -254,9 +256,11 @@
       // The frame: one clean column per day, events listed in order with their own times.
       var nS = weekCols(), daysS = d.dates.slice(0, nS);
       board = '<div class="cal still-cal"><div class="still-week" style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))">' + daysS.map(function (date) {
-        var pd = perDay[date];
-        return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + allDayPills(date) +
-          pd.timed.map(function (it) { return evBlock(it, 'list'); }).join('') + '</div>';
+        // At most four things a day, so a busy day can't push the photo off the frame; past
+        // that, three and a "+N more" line.
+        var pd = perDay[date], items = allDayPills(date, true).concat(pd.timed.map(function (it) { return evBlock(it, 'list'); }));
+        if (items.length > STILL_EVENTS) items = items.slice(0, STILL_EVENTS - 1).concat('<div class="smore">+' + (items.length - STILL_EVENTS + 1) + ' more</div>');
+        return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + items.join('') + '</div>';
       }).join('') + '</div></div>';
     } else if (MOBILE.matches) {
       board = '<div class="agenda">' + d.dates.map(function (date) {
@@ -290,7 +294,7 @@
     app.className = '';
     if (STILL) document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
     app.innerHTML = '<div class="wrap">' +
-      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""><div class="sp-date">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></div></div>' : '') +
+      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""><div class="sp-date">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '</div></div>' : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
@@ -301,7 +305,18 @@
       '</div>';
     playIntro();
     mountPhotoCard();
-    if (STILL) mountStillPhoto();
+    if (STILL) { mountStillPhoto(); fitStillLeft(); }
+  }
+  // Portrait frame: keep only as many hourly rows as let the left column end level with the
+  // chores beside it; the rows left then spread out to fill the card.
+  function fitStillLeft() {
+    var left = app.querySelector('.still-left'), chores = left && left.parentNode.querySelector(':scope>.panel');
+    if (!left || !chores || !document.body.classList.contains('portrait')) return;
+    left.style.alignSelf = chores.style.alignSelf = 'flex-start';
+    var rows = left.querySelectorAll('.hr3'), n = rows.length;
+    while (n > 0 && left.offsetHeight > chores.offsetHeight + 1) rows[--n].remove();
+    if (!n) { var box = left.querySelector('.hrs'); if (box) box.remove(); }
+    left.style.alignSelf = chores.style.alignSelf = '';
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
   // the e-ink frames or the screensaver, which need the settled frame.
@@ -337,22 +352,23 @@
     var people = person(state.person) ? [person(state.person)] : d.people;
     var hero = person(state.person) ? streakHero(person(state.person)) : familyHero();
     var html = hero;
-    if (STILL) {
-      var wn = d.weather.now, wd = (d.weather.days || []).filter(function (w) { return w.date === today; })[0];
-      html = '<div class="still-left">' + hero + (d.trip ? '<div class="panel still-trip">' + tripChip() + '</div>' : '') +
-        (wn ? '<div class="panel still-wx">' + wxIcon(wn) + '<div><b>' + wn.temp + '°</b><span>' + esc(wn.text) + '</span>' +
-          (wd && wd.high != null ? '<small>High ' + wd.high + '° · Low ' + wd.low + '°</small>' : '') + '</div></div>' : '') + '</div>';
-    }
+    if (STILL) html = stillLeft();
     html += '<div class="panel"><h2>Today\'s chores <a href="/chores">Edit</a></h2>';
     people.forEach(function (p) {
       if (!p) return;
       var list = d.chores.filter(function (c) { return ids.indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
-      var stp = choreStats(p.id);
+      var stp = choreStats(p.id), more = '';
+      if (STILL && list.length > STILL_CHORES) {
+        // On the frame: what's still to do comes first, then "+N more" past the fourth.
+        list = list.filter(function (c) { return !doneEntry(done, c, p.id); }).concat(list.filter(function (c) { return doneEntry(done, c, p.id); }));
+        more = '<div class="smore">+' + (list.length - STILL_CHORES + 1) + ' more</div>';
+        list = list.slice(0, STILL_CHORES - 1);
+      }
       html += '<div class="cgroup pc-' + esc(p.color) + '"><div class="cwho">' + avatar(p) + '<span class="cname">' + esc(p.name) + '</span>' + streakChip(p.id, 18) + (STILL && stp.total ? '<span class="ccount">' + stp.done + '/' + stp.total + '</span>' : '') + '</div>' +
         (stp.total ? '<div class="hbar thin' + (stp.done === stp.total ? ' full' : '') + '"><span style="width:' + Math.round(stp.done / stp.total * 100) + '%"></span></div>' : '');
       if (!list.length) html += '<div class="none">Nothing today</div>';
       list.forEach(function (c) { html += choreButton(c, p.id, today, done); });
-      html += '</div>';
+      html += more + '</div>';
     });
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
@@ -514,6 +530,7 @@
     if (params.get('crops') === '1') { cropSheet(); return Promise.resolve(); }
     return api('/api/dashboard').then(function (d) {
       if (DEMO) demoData(d);
+      if (STILL && params.get('stress') === '1') stressData(d);
       state.data = d;
       if (state.person !== 'family' && state.person !== 'everyone' && !person(state.person)) state.person = 'family';
       renderDashboard();
@@ -561,6 +578,34 @@
     var count = s.base + (finished ? 1 : 0);
     return { count: count, best: Math.max(s.best || 0, count), finished: finished, rows: rows, due: due, hist: s.hist || {},
       lit: finished || (!due.length && s.base > 0), left: due.filter(function (r) { return !r.ok; }) };
+  }
+  // The frame's left column: three cards on one grid (icon, a big line, a small line), the
+  // weather card stretching to the bottom with the next hours in three-hour steps.
+  function stillLeft() {
+    var d = state.data, today = d.today, out = '';
+    function card(cls, icon, big, small, extra) {
+      return '<div class="panel sl ' + cls + '"><div class="sl-row"><span class="sl-ic">' + icon + '</span><span class="sl-tx"><b>' + big + '</b><small>' + small + '</small></span></div>' + (extra || '') + '</div>';
+    }
+    if (d.chores.some(function (c) { return c.freq !== 'bonus'; })) {
+      var k = familyStreak(), ok = k.due.filter(function (r) { return r.ok; }).length;
+      out += card('sl-streak' + (k.lit ? ' on' : ''), flameSvg(30, k.lit), k.count + ' day streak',
+        'Family' + (k.due.length ? ' · ' + ok + ' of ' + k.due.length + ' done today' : ''));
+    }
+    var t = d.trip;
+    if (t) {
+      var big = t.phase === 'during' ? (t.days === 0 ? 'Today' : 'Now') : t.days === 1 ? 'Tomorrow' : t.days + ' days';
+      out += card('sl-trip' + (t.phase === 'pack' ? ' pack' : ''), SUITCASE, esc(big), (t.phase === 'during' ? '' : 'until ') + esc(t.name));
+    }
+    var wn = d.weather.now, wd = (d.weather.days || []).filter(function (w) { return w.date === today; })[0];
+    if (wn) {
+      var hrs = (d.weather.hourly || []).map(function (h) {
+        var lab = h.hour === 12 ? 'Noon' : h.hour === 0 ? 'Midnight' : (h.hour % 12 || 12) + (h.hour < 12 ? ' AM' : ' PM');
+        return '<div class="hr3">' + wxIcon(h) + '<span class="h3t">' + lab + '</span><b>' + h.temp + '°</b><span class="h3r">' + (h.rain ? h.rain + '%' : '') + '</span></div>';
+      }).join('');
+      out += card('sl-wx', wxIcon(wn), wn.temp + '°', esc(wn.text) + (wd && wd.high != null ? '<br>High ' + wd.high + '° · Low ' + wd.low + '°' : ''),
+        hrs ? '<div class="hrs">' + hrs + '</div>' : '');
+    }
+    return '<div class="still-left">' + out + '</div>';
   }
   function familyHero() {
     var d = state.data;
@@ -699,6 +744,19 @@
     });
   }
 
+  // still=1&stress=1: a busy day for checking the frame's layout. Only this page changes.
+  function stressData(d) {
+    var t = d.today, cal = (d.calendars.filter(function (c) { return (c.people || []).indexOf('all') >= 0; })[0] || d.calendars[0] || {}).id;
+    var at = function (h, m) { return t + 'T' + (h < 10 ? '0' : '') + h + ':' + (m ? m : '00') + ':00-08:00'; };
+    [['School drop-off', 7, 8], ['Dentist for Sawyer', 9, 10], ['Team standup', 10, 11], ['Lunch with Grandma', 12, 13], ['Piano lesson', 15, 16], ['Basketball practice', 17, 19], ['Book club', 19, 21]]
+      .forEach(function (x, i) { d.events.push({ id: 'st' + i, title: x[0], start: at(x[1]), end: at(x[2]), startDate: t, endDate: t, calendarId: cal }); });
+    d.events.push({ id: 'stA', title: 'Early release day', allDay: true, startDate: t, endDate: t, calendarId: cal });
+    var p = d.people[0];
+    ['Fold laundry', 'Water the plants', 'Feed the dog', 'Wipe the counters', 'Take out recycling'].forEach(function (title, i) {
+      d.chores.push({ id: 'sc' + i, title: title, people: [p.id], freq: 'daily', iconName: 'check-circle' });
+      (d.choreDays[t] = d.choreDays[t] || []).push('sc' + i);
+    });
+  }
   function demoData(d) {
     var ps = d.people, t = d.today, mk = function (id, title, pi) { return { id: id, title: title, people: [ps[pi].id], freq: 'daily', start: t, points: 1 }; };
     d.chores = [mk('d1', 'Make bed', 2), mk('d2', 'Feed the dog', 2), mk('d3', 'Unload dishwasher', 3), mk('d4', 'Homework', 3), mk('d5', 'Water plants', 1), mk('d6', 'Laundry', 0), { id: 'd7', title: 'Clean the kitchen', people: ps.map(function (x) { return x.id; }), freq: 'daily', start: t }];

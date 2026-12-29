@@ -143,7 +143,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
   const cfg = await loadConfig(env);
   const [cal, weather, meals, chores] = await Promise.all([
     calendarEvents(env, cfg, tz, today, addDays(today, days)),
-    cached(env, 'weather', 1800, () => getWeather(env)).catch((e) => ({ error: String(e.message || e), days: [] })),
+    cached(env, 'weather2', 1800, () => getWeather(env)).catch((e) => ({ error: String(e.message || e), days: [] })),
     cached(env, 'meals2', 900, () => getMeals(env)).catch((e) => ({ error: String(e.message || e), byDow: {} })),
     env.FAMDASH.get('chores', 'json').then((c) => c || []),
   ]);
@@ -154,6 +154,7 @@ export async function dashboardData(env, { days = 7 } = {}) {
     ...weather,
     now: weather.now ? { ...weather.now, svg: weatherSvg(weather.now.icon, 44), line: weatherLine(weather.now.icon, 40) } : null,
     days: (weather.days || []).map((w) => ({ ...w, svg: weatherSvg(w.icon, 34), line: weatherLine(w.icon, 22) })),
+    hourly: (weather.hourly || []).map((w) => ({ ...w, line: weatherLine(w.icon, 22) })),
     forkSvg: FORK_LINE,
   };
   const streaks = await getStreaks(env, chores, cfg.people, today).catch(() => ({}));
@@ -401,7 +402,7 @@ export default {
         const portrait = url.searchParams.get('orient') === 'portrait';
         const fw = portrait ? 1200 : 1600, fh = portrait ? 1600 : 1200;
         const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
-        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '');
+        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '');
         const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>famdash frame preview</title>
 <style>html,body{margin:0;height:100%;background:#222;overflow:hidden}#f{border:0;width:${fw}px;height:${fh}px;transform-origin:0 0;display:block}</style>
 <iframe id="f" src="${src}"></iframe>

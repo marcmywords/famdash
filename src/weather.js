@@ -49,11 +49,18 @@ export async function getWeather(env) {
       d.nightRain = p.probabilityOfPrecipitation?.value ?? null;
     }
   }
-  const h = hourly.properties.periods[0];
+  const hours = hourly.properties.periods || [];
+  const h = hours[0];
+  // Every third hour after this one (9 AM, noon, 3 PM...), for the frame's hourly list.
+  const steps = hours.slice(1).filter((p) => +p.startTime.slice(11, 13) % 3 === 0).slice(0, 8).map((p) => ({
+    t: p.startTime, hour: +p.startTime.slice(11, 13), temp: p.temperature, text: p.shortForecast,
+    icon: iconFor(p.shortForecast, p.isDaytime), rain: p.probabilityOfPrecipitation?.value ?? null,
+  }));
   return {
     place: `${props.relativeLocation?.properties?.city || ''}, ${props.relativeLocation?.properties?.state || ''}`,
     updated: daily.properties.updateTime || daily.properties.updated,
     now: h ? { temp: h.temperature, text: h.shortForecast, icon: iconFor(h.shortForecast, h.isDaytime), rain: h.probabilityOfPrecipitation?.value ?? null } : null,
     days: Object.values(days).sort((a, b) => (a.date < b.date ? -1 : 1)),
+    hourly: steps,
   };
 }

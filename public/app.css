@@ -762,3 +762,33 @@ body.still .still-left .hero .hero-flame svg{width:40px;height:45px}
 .still-wx small{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
 .ccount{margin-left:8px;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 body.still.portrait .side>.still-left{flex:0 0 290px}
+
+/* still (the e-ink frame), round 3: the date alone on the photo, a little larger; the left
+   column as three cards on one grid (a 40px icon tile, a big line and a small line), with the
+   weather card running to the bottom and listing the next hours in three-hour steps. Busy days
+   and long chore lists stop at four lines with a "+N more". */
+.sp-date{font-size:44px;letter-spacing:-.8px;padding:90px 30px 26px}
+.still-left{gap:12px}
+.still-left .sl{margin:0;padding:16px 18px}
+.sl-row{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;align-items:center}
+.sl-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:#7c6bd6}
+.sl-ic>svg{width:22px;height:22px}
+.sl-ic .wi svg{width:26px;height:26px}
+.sl-streak .sl-ic{background:#fff1e3}
+.sl-streak .sl-ic>svg{width:22px;height:26px}
+.sl-trip .sl-ic{background:#efecfb}
+.sl-trip.pack .sl-ic{background:#fff1c7;color:#e5a400}
+.sl-wx .sl-ic{background:#e8f1fb}
+.sl-tx{min-width:0}
+.sl-tx b{display:block;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.sl-tx small{display:block;font-size:13px;line-height:1.35;color:var(--mute);font-weight:600;margin-top:3px}
+.still-left .sl-wx{flex:1 1 auto;display:flex;flex-direction:column}
+.hrs{flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
+.hr3{display:grid;grid-template-columns:40px minmax(0,1fr) auto 40px;column-gap:14px;align-items:center;padding:6px 0;font-size:14px}
+.hr3 .wi{justify-self:center}
+.hr3 .wi svg{width:22px;height:22px}
+.h3t{color:var(--mute);font-weight:600}
+.hr3 b{font-weight:700;font-variant-numeric:tabular-nums}
+.h3r{justify-self:end;color:#3d8fe0;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.smore{font-size:13px;font-weight:700;color:var(--mute);padding:2px 4px 0}
+body.still .chore .ct{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
