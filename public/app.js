@@ -411,7 +411,7 @@
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
-    if (STILL) return html + (stillFull() ? (person(state.person) ? bonusPanel() : '') : stillLeft()); // the frame: today's chores, then the trip and the weather (the full view has them on top)
+    if (STILL) return html + (stillFull() ? (person(state.person) ? bonusPanel() + stillWeek(person(state.person)) : '') : stillLeft()); // the frame: today's chores, then the trip and the weather (the full view has them on top)
     if (person(state.person)) {
       var p = person(state.person);
       var week = '';
@@ -653,6 +653,20 @@
     var solo = person(state.person);
     var k = solo ? streakOf(solo.id) : familyStreak();
     return '<span class="h2streak' + (k.lit ? ' on' : '') + '">' + flameSvg(22, k.lit) + '<b>' + k.count + '</b><span>' + (solo ? 'day streak' : 'day family streak') + '</span></span>';
+  }
+  // The frame's third card in a person's view: their chores for the next few days.
+  function stillWeek(p) {
+    var d = state.data, out = '', days = 0;
+    d.dates.slice(1, 8).forEach(function (date) {
+      if (days >= 4) return;
+      var list = d.chores.filter(function (c) { return c.freq !== 'bonus' && (d.choreDays[date] || []).indexOf(c.id) >= 0 && c.people.indexOf(p.id) >= 0; });
+      if (!list.length) return;
+      days++;
+      out += '<div class="swday"><b>' + LONGDAY[dowOf(date)] + '</b><span>' + list.slice(0, 3).map(function (c) {
+        return '<i class="ci">' + iconSvg(c.iconName) + '</i>' + esc(c.title);
+      }).join('</span><span>') + '</span>' + (list.length > 3 ? '<small>+' + (list.length - 3) + ' more</small>' : '') + '</div>';
+    });
+    return '<div class="panel sweek"><h2>Coming up</h2>' + (out || '<div class="none">Nothing else this week</div>') + '</div>';
   }
   function familyHero() {
     var d = state.data;

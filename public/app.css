@@ -952,3 +952,12 @@ body.still.solo.portrait .side>.panel.bonus{flex:0 0 330px;display:block}
 body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.still .bonus .bjob{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:12px;background:var(--soft);margin-bottom:7px;font-size:15px;font-weight:600}
 body.still .bonus .bjob small{margin-left:auto;color:var(--mute);font-size:12.5px}
+/* person view: three equal cards along the bottom (today's chores, bonus jobs, coming up) */
+body.still.solo.portrait .side>.panel,body.still.solo.portrait .side>.panel.bonus{flex:1 1 0;min-width:0;display:block}
+body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-columns:1fr}
+.sweek .swday{margin-bottom:10px}
+.sweek .swday b{display:block;font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.sweek .swday span{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;padding:3px 0}
+.sweek .swday .ci{width:18px;height:18px;flex:none;color:var(--c,#5b8def);display:grid;place-items:center}
+.sweek .swday .ci svg{width:18px;height:18px}
+.sweek .swday small{font-size:12.5px;color:var(--mute);font-weight:700}
