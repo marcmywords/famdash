@@ -1445,7 +1445,7 @@
       lbl(mname + '\'s prize', 'prize') + '<input type="text" id="prize" maxlength="80" placeholder="Picks Friday dinner" value="' + esc((cfg.prizes || {})[ym] || '') + '">');
 
     html += '<div class="savebar"><button class="btn wide" id="save">Save settings</button></div></form>' +
-      sec('Siri and voice', 'Ask Siri for today\'s chores, add chores and check them off, and add events, from an iPad, iPhone or HomePod.', '<a class="btn ghost wide" href="/voice">Set up Siri</a>') +
+      sec('Siri and voice', 'Ask Siri for today\'s chores, add chores and check them off, add events, and switch what the frame shows, from an iPad, iPhone, Apple Watch or HomePod.', '<a class="btn ghost wide" href="/voice">Set up Siri</a>') +
       sec('Other screens', 'Add <b>?tv=1</b> to the address for a TV (it rotates through each person), or <b>?eink=1</b> for a plain black and white look. The e-ink frame uses <b>/frame.png</b>, and <b>/frame.png?p=</b> plus a person\'s id shows one person (' + cfg.people.map(function (p) { return esc(p.id); }).join(', ') + ').', '') +
       '</div>';
     app.className = '';
@@ -1580,14 +1580,24 @@
     var hdr = '<b>Headers:</b> add <code>X-Famdash-Voice</code> with the value <code>' + esc(v.voiceKey) + '</code>';
     var html = '<div class="page"><a class="back" href="/settings">← Settings</a><h1>Siri and voice</h1>' +
       '<p class="hint">Build these in the Shortcuts app on each iPad (or on your iPhone, so the HomePod can run them). The shortcut\'s name is what you say to Siri. ' +
-      'The voice key below can only read and add chores and add events, so it\'s safe inside a shortcut. Don\'t share the shortcuts outside the family, and reset the key here if one gets out.</p>';
+      'The voice key below can only read and add chores, check them off, add events and switch the frame\'s view, so it\'s safe inside a shortcut. Don\'t share the shortcuts outside the family, and reset the key here if one gets out.</p>' +
+      '<p class="hint">For "show my dashboard" to know who\'s talking, each person builds their own shortcuts on their own iPhone and turns on Recognize My Voice and Personal Requests for the HomePod in the Home app.</p>';
+    var showStep = function (view, extra) {
+      return '• <i>Get Contents of URL</i>: <code>' + esc(base) + 'show</code>, POST, JSON: <code>view</code> = <code>' + view + '</code>' + (extra || '') + '<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL';
+    };
+    html += '<div class="panel" style="margin:14px 0"><h2>The frame, for everyone</h2>' +
+      '<p><b>"Show the full dashboard"</b> (also name a copy "Show the family dashboard")<br>' + showStep('full') + '</p>' +
+      '<p><b>"Show the photo"</b> (back to the big photo)<br>' + showStep('photo') + '</p>' +
+      '<p><b>"Check off a chore"</b> (anyone\'s chore, from a shared iPad)<br>• <i>Ask for Input</i> (Text): "Which chore?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'done</code>, POST, JSON: <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL<br>' +
+      '<span class="hint">Say the chore, like "unload the dishwasher". If two people have it, say whose: "Connor\'s vacuum".</span></p></div>';
     v.people.forEach(function (p) {
       var who = esc(p.id);
       html += '<div class="panel" style="margin:14px 0"><h2>' + esc(p.name) + '</h2>' +
         '<p><b>1. "' + esc(p.name) + '\'s chores"</b> (reads today\'s list)<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'chores?person=' + who + '</code><br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
         '<p><b>2. "Add a chore for ' + esc(p.name) + '"</b><br>• <i>Ask for Input</i> (Text): "What\'s the chore, and when?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'add-chore</code>, Method <b>POST</b>, Request Body <b>JSON</b>: <code>person</code> = <code>' + who + '</code>, <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL<br><span class="hint">Say it like "feed the dog tomorrow", "clean room Saturday" or "trash every Tuesday".</span></p>' +
-        '<p><b>3. "I finished a chore"</b><br>• <i>Ask for Input</i> (Text): "Which chore did you finish?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'done</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
-        '<p><b>4. "Add to famdash"</b> (calendar event)<br>• <i>Ask for Input</i> (Text): "What\'s the event?"<br>• <i>Ask for Input</i> (Date and Time): "When is it?"<br>• <i>Format Date</i>: Provided Input, format <b>ISO 8601</b>, include time<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'add-event</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = first Provided Input, <code>start</code> = Formatted Date<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p></div>';
+        '<p><b>3. "Check off"</b> (one of ' + esc(p.name) + '\'s chores)<br>• <i>Ask for Input</i> (Text): "Which chore?"<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'done</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = Provided Input<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
+        '<p><b>4. "Add to famdash"</b> (calendar event)<br>• <i>Ask for Input</i> (Text): "What\'s the event?"<br>• <i>Ask for Input</i> (Date and Time): "When is it?"<br>• <i>Format Date</i>: Provided Input, format <b>ISO 8601</b>, include time<br>• <i>Get Contents of URL</i>: <code>' + esc(base) + 'add-event</code>, POST, JSON: <code>person</code> = <code>' + who + '</code>, <code>title</code> = first Provided Input, <code>start</code> = Formatted Date<br>• ' + hdr + '<br>• <i>Speak Text</i>: Contents of URL</p>' +
+        '<p><b>5. "Show my dashboard"</b> (on ' + esc(p.name) + '\'s own iPhone; it shows for 30 minutes, then the frame goes back)<br>' + showStep('my', ', <code>person</code> = <code>' + who + '</code>') + '</p></div>';
     });
     html += '<div class="actions"><button class="btn danger" id="resetvk">Reset the voice key</button></div><p class="hint">Resetting stops every existing shortcut until you paste the new key into it.</p></div>';
     app.className = '';
