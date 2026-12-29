@@ -408,6 +408,7 @@
     } else if (t.hasAttribute('data-bonus')) {
       claimBonus(t.getAttribute('data-bonus'));
     } else if (t.hasAttribute('data-bundo')) {
+      if (DEMO) { var bid = t.getAttribute('data-bundo'); state.data.bonusToday = state.data.bonusToday.filter(function (e) { return e.id !== bid; }); renderDashboard(); return; }
       t.disabled = true;
       api('/api/bonus/' + encodeURIComponent(t.getAttribute('data-bundo')), { method: 'DELETE' }).then(load, function () { t.disabled = false; });
     } else if (t.hasAttribute('data-photos')) {
@@ -694,7 +695,7 @@
     d.streaks[ps[0].id].hist = hist('mfff'); d.streaks[ps[1].id].hist = hist('ffff'); d.streaks[ps[2].id].hist = hist('fsff'); d.streaks[ps[3].id].hist = hist('ffmm');
     d.streaks._family = { base: 4, best: 12, hist: hist('mfff') };
     d.bonus = [{ id: 'b1', title: 'Wash the car', people: [], freq: 'bonus' }, { id: 'b2', title: 'Clean out the garage', people: [], freq: 'bonus' }, { id: 'b3', title: 'Pull weeds', people: [], freq: 'bonus', again: true }];
-    d.bonusToday = [];
+    d.bonusToday = d.people && d.people[1] ? [{ id: 'demo1', pid: d.people[1].id, title: 'Pull weeds', choreId: 'b3' }] : [];
     d.prizes = {}; d.prizes[t.slice(0, 7)] = 'Picks Friday movie night';
     d.trip = { name: 'Spring break', start: addDays(t, 6), end: addDays(t, 12), days: 6, phase: 'pack', packDays: 7 };
   }
