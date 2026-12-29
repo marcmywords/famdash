@@ -649,3 +649,15 @@ body.in-photos .fd-pill{display:none}
 .cmarks{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .cmarks span{border-radius:99px;padding:2px 8px;font-weight:800;font-size:12px}
 .cmarks .ok{background:#d9f2e8;color:#1b6159}.cmarks .blur{background:#ece7e1;color:#6b6570}
+/* first load: each block rises a little and fades in, quick with a strong ease-out, in a short cascade */
+@keyframes rise{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+#app.intro .top,#app.intro .whobar,#app.intro .warn,#app.intro .cal,#app.intro .aday,#app.intro .side>*,
+#app.intro .page>*,#app.intro .page form>.sec{animation:rise .55s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--d,0ms)}
+#app.intro .whobar{--d:50ms}
+#app.intro .warn{--d:80ms}
+#app.intro .cal{--d:100ms}
+#app.intro .aday:nth-child(1){--d:100ms}#app.intro .aday:nth-child(2){--d:140ms}#app.intro .aday:nth-child(3){--d:180ms}#app.intro .aday:nth-child(n+4){--d:220ms}
+#app.intro .side>:nth-child(1){--d:150ms}#app.intro .side>:nth-child(2){--d:200ms}#app.intro .side>:nth-child(3){--d:250ms}#app.intro .side>:nth-child(4){--d:300ms}#app.intro .side>:nth-child(n+5){--d:340ms}
+#app.intro .page>:nth-child(2){--d:40ms}#app.intro .page>:nth-child(3){--d:80ms}#app.intro .page>:nth-child(n+4){--d:120ms}
+#app.intro .page form>.sec:nth-child(2){--d:150ms}#app.intro .page form>.sec:nth-child(3){--d:190ms}#app.intro .page form>.sec:nth-child(n+4){--d:230ms}
+@media (prefers-reduced-motion:reduce){#app.intro *{animation:none!important}}

@@ -288,7 +288,19 @@
       '<nav class="whobar">' + who + '</nav>' + warn +
       '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + (person(state.person) ? '' : photoSlot()) + choresPanel() + (person(state.person) ? photoSlot() : '') + '</aside></div>' +
       '</div>';
+    playIntro();
     mountPhotoCard();
+  }
+  // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
+  // the e-ink frames, the Art Mode picture or the screensaver, which need the settled frame.
+  var introDone = false;
+  function playIntro() {
+    if (introDone) return;
+    introDone = true;
+    if (TV || EINK || ART || SAVER) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    app.classList.add('intro');
+    setTimeout(function () { app.classList.remove('intro'); }, 1400);
   }
 
   function iconSvg(name, map) {
@@ -1075,6 +1087,7 @@
     html += '</div>';
     app.className = '';
     app.innerHTML = html;
+    playIntro();
     document.getElementById('add').onclick = function () { editing = { people: [], freq: 'weekly', days: [], monthMode: 'date', monthDay: 1, nth: 1, nthWeekday: 6, start: todayStr() }; drawForm(people, chores); };
     app.querySelectorAll('[data-edit]').forEach(function (b) {
       b.onclick = function () {
@@ -1258,6 +1271,7 @@
       '</div>';
     app.className = '';
     app.innerHTML = html;
+    playIntro();
     app.querySelectorAll('[data-cc]').forEach(function (b) {
       b.onclick = function () {
         var parts = b.getAttribute('data-cc').split(':');
