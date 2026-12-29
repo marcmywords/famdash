@@ -164,9 +164,6 @@ form.edit input[type=text],form.edit input[type=url],form.edit input[type=date],
 /* TV: bigger type; e-ink: flat, no motion */
 body.tv{font-size:118%}
 body.tv .evb{font-size:15px}
-/* Frame TV Art Mode picture: nothing to tap, and no clock that would go stale */
-body.art .gear,body.art .photos-btn,body.art .warn,body.art .title .time,body.art .pm-time,body.art .panel h2 a{display:none!important}
-body.art .pm-img{transition:none}
 body.eink *{box-shadow:none!important;transition:none!important;animation:none!important}
 body.eink .cal,body.eink .panel,body.eink .aday{border:2px solid #000}
 
@@ -542,12 +539,9 @@ body.eink .wk i,body.eink .wk .ck{animation:none!important}
 .pm-chip{padding:7px 11px;border-radius:12px}
 .pm-meal{padding-top:12px;gap:8px}
 
-/* Frame TV Art Mode: the picture refreshes every 15 minutes, so the date stands where the clock
-   would be, and the strip is smaller and lower for a big 4K screen seen across a room */
-.pm-artdate{font-family:var(--serif);font-size:clamp(40px,4.4vw,64px);line-height:1;letter-spacing:-1px}
-.pm-artdate small{display:block;font-family:var(--sans);font-size:.3em;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.82;margin-top:.5em}
-body.art .pm-info{zoom:.68}
-body.art .pm-blur{height:22%}
+/* TV photo mode: the strip is smaller and lower for a big 4K screen seen across a room */
+body.tv .pm-info{zoom:.68}
+body.tv .pm-blur{height:22%}
 
 /* dashboard week: number first, line weather icons with colour */
 .dname{display:flex;align-items:center;gap:8px;line-height:1}
@@ -563,8 +557,6 @@ body.art .pm-blur{height:22%}
 .wi-cloud,.wi-fog,.wi-wind{color:#8f8a97}
 .now .wi svg{width:24px;height:24px}
 body.eink .wi{color:#000}
-/* TV: only the days along the bottom */
-body.art .pm-week{padding-top:0}
 /* today: a neutral charcoal, not anyone's colour */
 :root{--today:#2d2a32}
 .today-num{background:var(--today);color:#fff}
@@ -589,9 +581,8 @@ body.art .pm-week{padding-top:0}
   -webkit-mask-image:linear-gradient(to top,#000 0,#000 calc(56px + 4vh),transparent calc(56px + 7vh));mask-image:linear-gradient(to top,#000 0,#000 calc(56px + 4vh),transparent calc(56px + 7vh))}
 @media (max-width:900px){.pm-bimg{--bs:16vh;--bf:30vh}}
 /* TV: the blur feathers off lower */
-body.art .pm-blur{height:18%}
-body.art .pm-bimg{--bs:7vh;--bf:15vh}
-body.art .pm-bw{transition:none}
+body.tv .pm-blur{height:18%}
+body.tv .pm-bimg{--bs:7vh;--bf:15vh}
 
 /* screensaver: no pointer anywhere */
 body.saver,body.saver *{cursor:none!important}
@@ -626,7 +617,6 @@ body.standalone.in-photos::before{display:none}
 .pm-back{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(40px) saturate(1.15) brightness(.82);opacity:0;transition:opacity 1.6s ease;pointer-events:none}
 .pm-back.on.show{opacity:1}
 .pm-img.fit,.pm-bimg.fit{object-fit:contain}
-body.art .pm-back{transition:none}
 /* scrollbars: no native bar anywhere; a thin rounded pill (drawn by app.js) fades in while scrolling */
 html,body,*{scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
@@ -673,8 +663,8 @@ body.in-photos .fd-pill{display:none}
 .flame.lit .s3{--sx:1px;fill:#ff8a1f;animation-delay:.9s}
 .flame.lit .s4{--sx:-2px;fill:#ffd54a;animation-delay:1.2s;animation-duration:1.8s}
 @keyframes fspark{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:1}100%{opacity:0;transform:translate(var(--sx,0px),-17px) scale(.25)}}
-/* still frames: no flame motion or sparks on the TV, e-ink frames, Art Mode or screensaver */
-body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animation:none!important}
+/* still frames: no flame motion or sparks on the TV, e-ink frames or screensaver */
+body.tv .flame *,body.eink .flame *,body.saver .flame *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.flame *{animation:none!important}}
 /* subpages (Chores, Settings, Siri): start below the status bar when opened from the Home Screen */
 .page{padding-top:max(22px,calc(env(safe-area-inset-top) + 16px))}
@@ -682,7 +672,7 @@ body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animat
 .addchore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:2px 0 6px;padding:9px 12px;border-radius:12px;border:1.5px dashed #ddd6ce;color:var(--mute);font-weight:800;font-size:14px;text-decoration:none}
 .addchore span{font-size:17px;line-height:1}
 .addchore:hover{background:var(--soft);color:var(--ink);border-color:#cfc7be}
-body.tv .addchore,body.eink .addchore,body.art .addchore{display:none}
+body.tv .addchore,body.eink .addchore{display:none}
 /* Bonus job undo: a small text pill */
 .undopill{flex:none;padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:800;text-align:center;line-height:1.2;transition:background .15s}
 .undopill:hover{background:var(--soft)}

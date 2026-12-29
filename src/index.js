@@ -20,7 +20,6 @@ import { getAlbum } from './photos.js';
 import { getStreaks, MAX_SHIELDS } from './streaks.js';
 import { nextTrip, detectTrips, allTrips } from './trips.js';
 import { renderFrame, renderFramePng } from './frame.js';
-import { renderTvJpg } from './tv.js';
 import { ICONS, iconFor } from './choreicons.js';
 import { weatherSvg, weatherLine, FORK_LINE } from './icons.js';
 import { handleVoice, voiceKeyOk, localEvents, voiceCalendars } from './voice.js';
@@ -281,8 +280,8 @@ async function api(request, env, url) {
     let src;
     try { src = new URL(url.searchParams.get('u') || ''); } catch { return json({ error: 'Bad photo' }, 400); }
     if (src.protocol !== 'https:' || src.hostname !== 'lh3.googleusercontent.com' || src.search || !/^\/(pw\/)?[A-Za-z0-9_-]+$/.test(src.pathname)) return json({ error: 'Bad photo' }, 400);
-    // w: a bigger copy (up to 4K) for the Frame TV picture, whose renderer can't always load Google's photo addresses itself
-    const w = Math.min(3840, Math.max(0, Math.round(Number(url.searchParams.get('w')) || 0)));
+    // w: a bigger copy when asked for one
+    const w = Math.min(2560, Math.max(0, Math.round(Number(url.searchParams.get('w')) || 0)));
     const res = await fetch(`${src.toString()}${w >= 96 ? `=w${w}` : '=w96-h96'}`, { cf: { cacheTtl: 86400 } });
     if (!res.ok) return new Response('Not found', { status: 404 });
     return new Response(res.body, { headers: { 'content-type': res.headers.get('content-type') || 'image/jpeg', 'cache-control': 'private, max-age=86400' } });
@@ -378,7 +377,7 @@ export default {
 
     const key = getKey(request, url);
     if (!keyOk(env, key)) {
-      if (path.startsWith('/api/') || path.startsWith('/frame') || path === '/tv.jpg') return json({ error: 'Family key needed' }, 401);
+      if (path.startsWith('/api/') || path.startsWith('/frame')) return json({ error: 'Family key needed' }, 401);
       return new Response(LOCKED, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }
 
@@ -399,7 +398,6 @@ export default {
       if (path === '/icon-preview') return new Response(iconPreview, { headers: { 'content-type': 'text/html; charset=utf-8' } });
       if (path === '/frame') return await renderFrame(env, url, dashboardData, () => albumList(env));
       if (path === '/frame.png') return await renderFramePng(env, url, key, ctx);
-      if (path === '/tv.jpg') return await renderTvJpg(env, url, key, ctx);
       if (path === '/' || path === '/settings' || path === '/chores' || path === '/voice') {
         return new Response(APP_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       }

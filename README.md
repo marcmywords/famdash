@@ -15,11 +15,10 @@ automatically from `main` with Workers Builds.
 | Screen | Address |
 | --- | --- |
 | Phone, tablet, computer | `/` (add it to the home screen) |
-| TV (rotates through each person) | `/?tv=1` |
+| TV, including 4K (rotates through each person) | `/?tv=1`, or `/?tv=1&photos=1` to start in photo mode |
 | Plain black and white look | `/?eink=1` |
 | E-ink frame (reTerminal E1004, 1600×1200) | `/frame.png` (Family calendar), `/frame.png?p=PERSON_ID`, `/frame.png?p=everyone`, `/frame.png?orient=portrait` |
 | Same, as a web page | `/frame` |
-| Samsung Frame TV Art Mode (3840×2160 JPEG) | `/tv.jpg`, `/tv.jpg?p=PERSON_ID`, `/tv.jpg?photos=1`; sent to the TV by [tools/frame-sender](tools/frame-sender/README.md) |
 
 Every address needs the family key once per device: open `/?key=FAMILY_KEY` and the device remembers it.
 The frame sends it on each request: `/frame.png?key=FAMILY_KEY`.
