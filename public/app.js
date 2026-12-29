@@ -155,7 +155,7 @@
   // How many day columns fit at a readable width beside the chores panel (desktop layout).
   var MIN_DAY = 180;
   function weekCols() {
-    var calW = window.innerWidth - 44 - 300 - 16 - 52;
+    var calW = window.innerWidth - 44 - (STILL && window.innerHeight > window.innerWidth ? 0 : 300 + 16) - 52;
     return Math.max(3, Math.min(7, Math.floor(calW / (STILL ? 150 : MIN_DAY))));
   }
   // Photo mode's strip runs the full width, so it fits a few more.
@@ -279,7 +279,9 @@
     }
 
     app.className = '';
+    if (STILL) document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
     app.innerHTML = '<div class="wrap">' +
+      (STILL && d.photos && d.photos.album ? '<div class="still-photo" id="stillPhoto"><img class="sp-back" alt=""><img class="sp-img" alt=""></div>' : '') +
       '<header class="top"><div class="title"><h1>' + esc(d.familyName || 'Our Family') + '</h1>' + (STILL
         ? '<span class="time stilldate">' + esc(new Date().toLocaleDateString('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' })) + '<small>Updated ' + esc(nowTime) + '</small></span>'
         : '<span class="time">' + esc(nowTime) + '</span>') + '</div>' + tripChip() + now +
@@ -290,6 +292,7 @@
       '</div>';
     playIntro();
     mountPhotoCard();
+    if (STILL) mountStillPhoto();
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
   // the e-ink frames or the screensaver, which need the settled frame.
@@ -337,6 +340,7 @@
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
+    if (STILL) return html; // the frame: streak and today's chores only
     if (person(state.person)) {
       var p = person(state.person);
       var week = '';
@@ -881,9 +885,34 @@
   /* A photo card on the dashboard that shows the album too. It lives outside the
      re-drawn page so it doesn't reload every minute. */
   var card = { el: null, i: 0, timer: null, loading: false, front: 0 };
+  // The frame's photo across the top, like a wall calendar. One photo per picture, cropped
+  // with the same people-aware rules as photo mode, or shown whole over a blurred copy.
+  function mountStillPhoto() {
+    var box = document.getElementById('stillPhoto');
+    if (!box) return;
+    function show(list) {
+      if (!list || !list.length) { box.classList.add('empty'); return; }
+      if (!state.stillPick) {
+        var wide = list.filter(function (q) { return q.w && q.h && q.w / q.h >= 1.2; });
+        var pool = wide.length ? wide : list;
+        state.stillPick = pool[Math.floor(Math.random() * pool.length)];
+      }
+      var p = state.stillPick, img = box.querySelector('.sp-img'), back = box.querySelector('.sp-back');
+      var url = p.u + '=w2000';
+      findFocus(p).then(function (f) {
+        var r = box.getBoundingClientRect();
+        var fit = !cropFits(p, f, r.width / Math.max(1, r.height));
+        img.classList.toggle('fit', fit);
+        if (!fit) placeCrop(img, p, f, 0.45);
+        back.src = url; img.src = url;
+      });
+    }
+    if (photo.list && photo.list.length) show(photo.list);
+    else api('/api/photos').then(function (r) { photo.list = r.photos || []; show(photo.list); }).catch(function () { box.classList.add('empty'); });
+  }
   function photoSlot() {
     var ph = state.data && state.data.photos;
-    return ph && ph.album && !EINK ? '<div id="photoSlot"></div>' : '';
+    return ph && ph.album && !EINK && !STILL ? '<div id="photoSlot"></div>' : '';
   }
   function mountPhotoCard() {
     var slot = document.getElementById('photoSlot');
