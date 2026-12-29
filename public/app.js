@@ -26,7 +26,8 @@
   var STILL_EVENTS = 4, STILL_CHORES = 4; // the most a day column, or a person's chores, shows on the frame
   // What the frame shows: 'photo' (the big photo), 'full' (a small photo, more room for the week
   // and chores) or 'person'. Siri sets it; ?view= and ?p= on the address override it for previews.
-  function stillFull() { return STILL && state.view === 'full'; }
+  // A person's view uses the full layout too, with their own streak and the bonus jobs they can pick up.
+  function stillFull() { return STILL && (state.view === 'full' || state.view === 'person'); }
   function stillPhotoHtml() {
     var d = state.data;
     if (!(d.photos && d.photos.album)) return '';
@@ -336,7 +337,7 @@
       '<a class="gear settings-btn" href="/settings" aria-label="Settings">' + GEAR_ICON + '</a></header>' +
       '<nav class="whobar">' + who + '</nav>' + warn +
       // The frame's full view: under the header, a small photo, the family streak and the month's race.
-      (stillFull() ? '<div class="still-top">' + stillPhotoHtml() + familyHero() + (d.chores.some(function (c) { return c.freq !== 'bonus'; }) ? leaderboard() : '') + '</div>' : '') +
+      (stillFull() ? '<div class="still-top">' + stillPhotoHtml() + (person(state.person) ? streakHero(person(state.person)) : familyHero()) + (d.chores.some(function (c) { return c.freq !== 'bonus'; }) ? leaderboard() : '') + '</div>' : '') +
       '<div class="main' + (person(state.person) ? ' person-view' : '') + '">' + board + '<aside class="side">' + (person(state.person) ? '' : photoSlot()) + choresPanel() + (person(state.person) ? photoSlot() : '') + '</aside></div>' +
       '</div>';
     playIntro();
@@ -410,7 +411,7 @@
     var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
     html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
-    if (STILL) return html + (stillFull() ? '' : stillLeft()); // the frame: today's chores, then the trip and the weather (the full view has them on top)
+    if (STILL) return html + (stillFull() ? (person(state.person) ? bonusPanel() : '') : stillLeft()); // the frame: today's chores, then the trip and the weather (the full view has them on top)
     if (person(state.person)) {
       var p = person(state.person);
       var week = '';
