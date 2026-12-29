@@ -919,3 +919,23 @@ body.still.full .still-top .board .brow{padding:3px 0}
 body.still.full.portrait .main{grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
 body.still.full.portrait .side{align-items:stretch}
 body.still.full .panel h2 .h2streak{display:none}
+/* The page background as a fixed layer of its own (iPhones don't support fixed backgrounds, which
+   left them with blocky bands), sized to the screen so it's smooth on a phone too. While the
+   page is loading, its colours drift slowly. */
+html{background:var(--bg)}
+html,body{background-attachment:scroll}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;will-change:transform;
+  background:radial-gradient(75vmax 55vmax at 0% 0%,#dcf1ec 0%,rgba(220,241,236,.6) 30%,rgba(220,241,236,0) 65%),
+    radial-gradient(70vmax 52vmax at 100% 0%,#ebe5fa 0%,rgba(235,229,250,.6) 30%,rgba(235,229,250,0) 62%),
+    radial-gradient(80vmax 60vmax at 100% 100%,#fde7d9 0%,rgba(253,231,217,.6) 30%,rgba(253,231,217,0) 64%),
+    radial-gradient(65vmax 50vmax at 0% 100%,#fff3d6 0%,rgba(255,243,214,.6) 30%,rgba(255,243,214,0) 64%),var(--bg)}
+html.booting body::before{animation:famdrift 7s ease-in-out infinite alternate}
+@keyframes famdrift{
+  0%{transform:translate3d(0,0,0) scale(1);filter:hue-rotate(0deg) saturate(1)}
+  50%{transform:translate3d(4%,-3%,0) scale(1.1);filter:hue-rotate(-18deg) saturate(1.3)}
+  100%{transform:translate3d(-4%,3%,0) scale(1.05);filter:hue-rotate(16deg) saturate(1.2)}}
+html.booting #app.loading{animation:fambreathe 2.4s ease-in-out infinite}
+@keyframes fambreathe{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.booting body::before,html.booting #app.loading{animation:none}}
+body.eink::before{display:none}

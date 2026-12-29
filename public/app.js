@@ -13,6 +13,16 @@
   // still=1: the full dashboard as a still picture for a colour e-ink frame that refreshes every
   // so often. Nothing that changes by the minute (no clock, no now-line), no buttons, no motion.
   var STILL = params.get('still') === '1';
+  // The background drifts gently while the page loads, then settles once something is drawn.
+  (function () {
+    var el = document.getElementById('app');
+    if (!el || !window.MutationObserver) { document.documentElement.classList.remove('booting'); return; }
+    var mo = new MutationObserver(function () {
+      if (!el.classList.contains('loading')) { document.documentElement.classList.remove('booting'); mo.disconnect(); }
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+    setTimeout(function () { document.documentElement.classList.remove('booting'); mo.disconnect(); }, 20000);
+  })();
   var STILL_EVENTS = 4, STILL_CHORES = 4; // the most a day column, or a person's chores, shows on the frame
   // What the frame shows: 'photo' (the big photo), 'full' (a small photo, more room for the week
   // and chores) or 'person'. Siri sets it; ?view= and ?p= on the address override it for previews.
@@ -1203,8 +1213,12 @@
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
     window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
   });
+  // Coming back to a page left in the background counts as use, so it doesn't open on the screensaver.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) photo.lastInput = Date.now(); });
+  // Phones never drift into the screensaver: it's for wall screens and computers left open.
+  var PHONE = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
   function checkIdle() {
-    if (STILL || photo.on || !state.data || !sheet.hidden || location.pathname !== '/') return;
+    if (PHONE || STILL || photo.on || !state.data || !sheet.hidden || location.pathname !== '/') return;
     if (Date.now() - photo.lastInput > IDLE_MINUTES * 60 * 1000) startPhotos(false);
   }
 
