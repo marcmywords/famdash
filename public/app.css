@@ -701,3 +701,7 @@ body.tv .addchore,body.eink .addchore{display:none}
 .wl .streak b{font-variant-numeric:tabular-nums;line-height:1}
 .wl .streak .shields{margin-left:2px}
 .wl .wcount{font-size:13px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px;color:var(--mute)}
+/* When a pill gets narrow, drop the chore count (the bar shows it) before cutting the name. */
+.who-card .wc{container-type:inline-size}
+@container (max-width:150px){.wl .wcount{display:none}.wl .streak{margin-right:0}}
+@container (max-width:115px){.wl .streak .shields{display:none}}
