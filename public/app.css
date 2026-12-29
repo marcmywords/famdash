@@ -688,7 +688,8 @@ body.tv .addchore,body.eink .addchore{display:none}
    margin keeps their contents exactly where they were. The side column's right padding reaches
    the page edge, and the scroll pill runs in it, clear of the panels. */
 @media (min-width:901px){
-  .side{padding:14px 22px 16px 16px;margin:-14px -22px -16px -16px}
+  /* no top padding: content scrolls away exactly at the calendar's top edge */
+  .side{padding:0 22px 16px 16px;margin:0 -22px -16px -16px}
   .whobar{padding:10px 22px 30px;margin:-10px -22px -28px}
 }
 /* Person pills: name, streak and count on one centred line. Flame and number sit tight
