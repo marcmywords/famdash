@@ -1161,9 +1161,17 @@
   }
   function nextPhoto() {
     if (!photo.on) return;
-    var p = photo.order[photo.i % photo.order.length];
-    photo.i++;
-    if (photo.i % photo.order.length === 0) shuffle(photo.order);
+    // Only photos shaped like the screen: portrait photos on a portrait screen, landscape ones
+    // on a landscape screen, so each fills the screen. If the album has none of that shape,
+    // any photo will do.
+    var box = photo.el.getBoundingClientRect(), tall = (box.height || window.innerHeight) > (box.width || window.innerWidth);
+    var suits = function (q) { return !q.w || !q.h || (tall ? q.h > q.w : q.w >= q.h); };
+    var any = photo.order.some(suits), p, tries = 0;
+    do {
+      p = photo.order[photo.i % photo.order.length];
+      photo.i++;
+      if (photo.i % photo.order.length === 0) shuffle(photo.order);
+    } while (any && !suits(p) && ++tries < photo.order.length * 2);
     var imgs = photo.el.querySelectorAll('.pm-img');
     if (!p.u) return;
     var back = imgs[1 - photo.front], url = sizedUrl(p);
