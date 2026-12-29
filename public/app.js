@@ -592,7 +592,7 @@
     if (wn) {
       var hrs = (d.weather.hourly || []).slice(0, 4).map(function (h) {
         var lab = h.hour === 12 ? 'Noon' : h.hour === 0 ? 'Midnight' : (h.hour % 12 || 12) + (h.hour < 12 ? ' AM' : ' PM');
-        return '<div class="hr3" title="' + esc(h.text) + (h.rain ? ', ' + h.rain + '% rain' : '') + '"><span class="h3t">' + lab + '</span><span class="h3v">' + wxIcon(h) + '<b>' + h.temp + '°</b></span></div>';
+        return '<div class="hr3" title="' + esc(h.text) + (h.rain ? ', ' + h.rain + '% rain' : '') + '"><span class="h3t">' + lab + '</span><span class="h3v">' + wxIcon(h) + '<b>' + h.temp + '°</b></span><span class="h3r">' + (h.rain >= 10 ? h.rain + '% rain' : '') + '</span></div>';
       }).join('');
       out += card('sl-wx', wxIcon(wn), wn.temp + '°', esc(wn.text) + (wd && wd.high != null ? '<br>High ' + wd.high + '° · Low ' + wd.low + '°' : ''),
         hrs ? '<div class="hrs">' + hrs + '</div>' : '');
