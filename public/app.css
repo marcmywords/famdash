@@ -678,3 +678,8 @@ body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animat
 @media (prefers-reduced-motion:reduce){.flame *{animation:none!important}}
 /* subpages (Chores, Settings, Siri): start below the status bar when opened from the Home Screen */
 .page{padding-top:max(22px,calc(env(safe-area-inset-top) + 16px))}
+/* dashboard: add a chore right from the chores panel */
+.addchore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:2px 0 6px;padding:9px 12px;border-radius:12px;border:1.5px dashed #ddd6ce;color:var(--mute);font-weight:800;font-size:14px;text-decoration:none}
+.addchore span{font-size:17px;line-height:1}
+.addchore:hover{background:var(--soft);color:var(--ink);border-color:#cfc7be}
+body.tv .addchore,body.eink .addchore,body.art .addchore{display:none}

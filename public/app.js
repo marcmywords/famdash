@@ -334,6 +334,8 @@
       list.forEach(function (c) { html += choreButton(c, p.id, today, done); });
       html += '</div>';
     });
+    var addFor = person(state.person) ? '&p=' + encodeURIComponent(state.person) : '';
+    html += '<a class="addchore" href="/chores?add=1' + addFor + '"><span>+</span> Add a chore</a>';
     html += '</div>';
     if (person(state.person)) {
       var p = person(state.person);
@@ -1090,6 +1092,14 @@
     app.innerHTML = html;
     playIntro();
     document.getElementById('add').onclick = function () { editing = { people: [], freq: 'weekly', days: [], monthMode: 'date', monthDay: 1, nth: 1, nthWeekday: 6, start: todayStr() }; drawForm(people, chores); };
+    // Arrived from the dashboard's "Add a chore": open the form straight away, for that person if one was picked.
+    if (params.get('add') === '1' && !state.addOpened) {
+      state.addOpened = true;
+      var forP = params.get('p');
+      editing = { people: forP && people.some(function (x) { return x.id === forP; }) ? [forP] : [], freq: 'weekly', days: [], monthMode: 'date', monthDay: 1, nth: 1, nthWeekday: 6, start: todayStr() };
+      drawForm(people, chores);
+      if (history.replaceState) history.replaceState(null, '', '/chores');
+    }
     app.querySelectorAll('[data-edit]').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-edit');
