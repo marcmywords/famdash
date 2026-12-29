@@ -263,15 +263,18 @@
     var board;
     if (STILL) {
       // The frame: one clean column per day, events listed in order with their own times.
-      var nS = weekCols(), daysS = d.dates.slice(0, nS);
-      board = '<div class="cal still-cal"><div class="still-week" style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))">' + daysS.map(function (date) {
+      // The full view has room for two weeks, one above the other.
+      var nS = weekCols(), weeksS = stillFull() && d.dates.length >= nS * 2 ? 2 : 1;
+      board = '<div class="cal still-cal">' + [0, 1].slice(0, weeksS).map(function (wk) {
+        return '<div class="still-week" style="grid-template-columns:repeat(' + nS + ',minmax(0,1fr))">' + d.dates.slice(wk * nS, wk * nS + nS).map(function (date) {
         // At most four things a day, so a busy day can't push the photo off the frame; past
         // that, three and a "+N more" line.
         var pd = perDay[date], items = allDayPills(date, true).concat(pd.timed.map(function (it) { return evBlock(it, 'list'); }));
-        var capE = stillFull() ? 9 : STILL_EVENTS;
+        var capE = stillFull() ? 5 : STILL_EVENTS;
         if (items.length > capE) items = items.slice(0, capE - 1).concat('<div class="smore">+' + (items.length - capE + 1) + ' more</div>');
         return '<div class="sday' + (date === today ? ' today' : '') + '">' + dayHead(date) + mealPill(date) + items.join('') + '</div>';
-      }).join('') + '</div></div>';
+        }).join('') + '</div>';
+      }).join('') + '</div>';
     } else if (MOBILE.matches) {
       board = '<div class="agenda">' + d.dates.map(function (date) {
         var pd = perDay[date];
@@ -543,7 +546,7 @@
   }
   function load() {
     if (params.get('crops') === '1') { cropSheet(); return Promise.resolve(); }
-    return api('/api/dashboard').then(function (d) {
+    return api('/api/dashboard' + (STILL ? '?days=14' : '')).then(function (d) {
       if (DEMO) demoData(d);
       if (STILL && params.get('stress') === '1') stressData(d);
       state.data = d;

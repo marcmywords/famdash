@@ -885,3 +885,8 @@ body.still .still-photo.small{flex:none;width:100%;aspect-ratio:4/3;min-height:0
 /* a person's view (Siri: "show my dashboard"): one person's chores across the whole panel */
 body.still.solo .side>.panel:not(.hero) .cgroup{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;align-content:start}
 body.still.solo .cgroup>.cwho,body.still.solo .cgroup>.hbar,body.still.solo .cgroup>.smore,body.still.solo .cgroup>.none{grid-column:1/-1}
+/* full view: two weeks stacked, each filling half the calendar, with longer titles allowed two lines */
+body.still.full .still-cal{gap:0}
+body.still.full .still-week{flex:1 1 0}
+body.still.full .still-week+.still-week{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+body.still.full .sday .evb .et{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
