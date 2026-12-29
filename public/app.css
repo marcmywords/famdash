@@ -683,3 +683,8 @@ body.tv .addchore,body.eink .addchore{display:none}
 .cprev img{width:100%;height:100%;object-fit:cover;display:block}
 .cprev img.fit{object-fit:contain}
 .cprev::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;background:rgba(255,255,255,.25);backdrop-filter:blur(3px)}
+/* Side column: plain white panels with no shadow (the column scrolls, which clipped the
+   shadow into a grey band), and a 14px gutter on the right where the scroll pill runs, so it
+   never sits on a panel. The negative margin keeps the panels lined up with the page edge. */
+.side .panel{box-shadow:none}
+@media (min-width:901px){.side{padding-right:14px;margin-right:-14px}}
