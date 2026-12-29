@@ -83,3 +83,14 @@ test('window of events', () => {
   assert.equal(trip.allDay, true);
   assert.equal(trip.endDate, '2027-01-01');
 });
+
+test('a daily event that started years ago still shows in this week', () => {
+  const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:old\r\nDTSTART;TZID=America/Los_Angeles:20100105T090000\r\nDTEND;TZID=America/Los_Angeles:20100105T100000\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Walk\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:wk\r\nDTSTART;TZID=America/Los_Angeles:20110104T170000\r\nDTEND;TZID=America/Los_Angeles:20110104T180000\r\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU\r\nSUMMARY:Practice\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+  const evs = eventsInWindow(ics, { tz: 'America/Los_Angeles', fromDate: '2026-12-28', toDate: '2027-01-11' });
+  assert.equal(evs.filter((e) => e.title === 'Walk').length, 14);
+  assert.equal(evs[0].start, '2026-12-28T17:00:00.000Z');
+  // Every other Tuesday from Jan 4 2011: 2011-01-04 + 14k days. Dec 29 2026 is 5838 days on (not a multiple of 14), Jan 5 2027 is 5845.
+  const p = evs.filter((e) => e.title === 'Practice').map((e) => e.startDate);
+  assert.equal(p.length, 1);
+  assert.equal((Date.parse(p[0]) - Date.parse('2011-01-04')) / 86400000 % 14, 0);
+});

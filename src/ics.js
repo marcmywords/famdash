@@ -3,10 +3,10 @@
 // (daily, weekly, monthly, yearly with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH,
 // EXDATE and edited single occurrences). Workers on the free plan get little CPU time,
 // so this avoids building a full object tree for the whole calendar.
-import { addDays, dow, parseYmd, daysInMonth, midnightIn, tzOffsetMinutes, todayIn } from './dates.js';
+import { addDays, daysBetween, dow, parseYmd, daysInMonth, midnightIn, tzOffsetMinutes, todayIn } from './dates.js';
 
 const DAY_CODES = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
-const MAX_STEPS = 6000;
+const MAX_STEPS = 60000;
 
 function unfold(text) {
   return text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
@@ -43,8 +43,14 @@ function parseTime(value, params) {
   return { date, time: `${m[4]}:${m[5]}:${m[6]}`, tz: m[7] ? 'UTC' : (params.TZID || null) };
 }
 
+const tzOk = new Map();
 function validTz(tz) {
-  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; }
+  if (!tzOk.has(tz)) {
+    let ok = true;
+    try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { ok = false; }
+    tzOk.set(tz, ok);
+  }
+  return tzOk.get(tz);
 }
 
 // Wall-clock date+time in a zone -> epoch ms.
@@ -123,16 +129,20 @@ function monthDates(year, month, rule, startDate) {
 }
 
 // Yields candidate local dates for the rule, in order, starting at dtstart's date.
-function* ruleDates(rule, startDate) {
+// With skipTo (only when there's no COUNT to keep), jump whole intervals ahead to near that date.
+function* ruleDates(rule, startDate, skipTo) {
   const start = parseYmd(startDate);
+  const gap = skipTo && skipTo > startDate ? daysBetween(startDate, skipTo) : 0;
   if (rule.freq === 'DAILY') {
-    for (let d = startDate; ; d = addDays(d, rule.interval)) {
+    const from = gap > 0 ? addDays(startDate, Math.floor(gap / rule.interval) * rule.interval) : startDate;
+    for (let d = from; ; d = addDays(d, rule.interval)) {
       if (!rule.byday || rule.byday.some((b) => b.d === dow(d))) yield d;
     }
   } else if (rule.freq === 'WEEKLY') {
     const days = rule.byday ? rule.byday.map((b) => b.d) : [dow(startDate)];
     const offsetFromWkst = (dow(startDate) - rule.wkst + 7) % 7;
     let weekStart = addDays(startDate, -offsetFromWkst);
+    if (gap > 14) weekStart = addDays(weekStart, Math.floor((gap - 7) / (7 * rule.interval)) * 7 * rule.interval);
     const order = days.map((d) => (d - rule.wkst + 7) % 7).sort((a, b) => a - b);
     for (;;) {
       for (const o of order) yield addDays(weekStart, o);
@@ -140,6 +150,11 @@ function* ruleDates(rule, startDate) {
     }
   } else if (rule.freq === 'MONTHLY') {
     let y = start.getUTCFullYear(), m = start.getUTCMonth() + 1;
+    if (gap > 62) {
+      const to = parseYmd(skipTo), months = (to.getUTCFullYear() - y) * 12 + (to.getUTCMonth() + 1 - m) - 1;
+      const jump = Math.max(0, Math.floor(months / rule.interval) * rule.interval);
+      m += jump; while (m > 12) { m -= 12; y += 1; }
+    }
     for (;;) {
       if (!rule.bymonth || rule.bymonth.includes(m)) yield* monthDates(y, m, rule, startDate);
       m += rule.interval;
@@ -240,9 +255,13 @@ export function eventsInWindow(text, { tz, fromDate, toDate, calendarId = '' }) 
     });
   };
 
+  // Cheap date-string checks first, so years of old events cost almost nothing.
+  const earlyCut = addDays(fromDate, -41), lateCut = addDays(toDate, 2);
   for (const ev of masters) {
     const ov = overrides.get(ev.uid);
     if (!ev.rrule) {
+      if (ev.start.date > lateCut) continue;
+      if (ev.start.date < earlyCut && (!ev.end || ev.end.date < earlyCut)) continue;
       emit(ev, ev.start, ev.uid);
       continue;
     }
@@ -251,8 +270,11 @@ export function eventsInWindow(text, { tz, fromDate, toDate, calendarId = '' }) 
     const untilMs = rule.until ? (rule.until.time ? toInstant(rule.until, tz) : midnightIn(tz, addDays(rule.until.date, 1)).getTime() - 1) : Infinity;
     const startMs = toInstant(ev.start, tz);
     let n = 0, steps = 0;
-    for (const date of ruleDates(rule, ev.start.date)) {
+    if (rule.until && rule.until.date < earlyCut) continue;
+    for (const date of ruleDates(rule, ev.start.date, rule.count ? null : earlyCut)) {
       if (++steps > MAX_STEPS) break;
+      if (date > lateCut) break;
+      if (!rule.count && date < earlyCut) continue;
       const t = { date, time: ev.start.time, tz: ev.start.tz };
       const inst = toInstant(t, tz);
       if (inst < startMs) continue;

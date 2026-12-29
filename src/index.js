@@ -10,7 +10,7 @@ import icon512 from '../public/icons/icon-512.png';
 import iconMask512 from '../public/icons/icon-maskable-512.png';
 const ICON_PNGS = { '/icons/favicon-32.png': favicon32, '/apple-touch-icon.png': appleTouch, '/icons/apple-touch-icon.png': appleTouch, '/icons/icon-192.png': icon192, '/icons/icon-512.png': icon512, '/icons/icon-maskable-512.png': iconMask512 };
 import iconPreview from '../public/icon-preview.html';
-import { todayIn, addDays, range } from './dates.js';
+import { todayIn, addDays, range, daysBetween } from './dates.js';
 import { eventsInWindow } from './ics.js';
 import { getWeather } from './weather.js';
 import { getMeals, mealsForDates } from './meals.js';
@@ -35,13 +35,22 @@ const APP_HTML = appHtml.replace('/app.css', `/app.css?v=${VER}`).replace('/app.
 
 const memo = new Map(); // per-isolate cache: key -> { at, value }
 
-async function cached(env, key, ttlSec, fn) {
+// budget (optional): { left: n } shared across calls in one request. Once it's used up, a
+// stale copy is served instead of refreshing, so one request never re-reads every calendar
+// at once and runs out of CPU time. The next request refreshes the next one.
+// same (optional): a stored value only counts as fresh when same(value) is true.
+async function cached(env, key, ttlSec, fn, budget, same) {
+  const ok = (r) => r && Date.now() - r.at < ttlSec * 1000 && (!same || same(r.value));
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < ttlSec * 1000) return hit.value;
+  if (ok(hit)) return hit.value;
   const stored = await env.FAMDASH.get(`cache:${key}`, 'json');
-  if (stored && Date.now() - stored.at < ttlSec * 1000) {
+  if (ok(stored)) {
     memo.set(key, stored);
     return stored.value;
+  }
+  if (stored && budget) {
+    if (budget.left <= 0) return stored.value;
+    budget.left -= 1;
   }
   try {
     const value = await fn();
@@ -84,13 +93,16 @@ const LOCKED = `<!doctype html><meta name=viewport content="width=device-width,i
 <button style="font-size:18px;padding:10px 16px;border-radius:10px;border:0;background:#111;color:#fff">Open</button></form>`;
 
 async function calendarEvents(env, cfg, tz, fromDate, toDate) {
+  const budget = { left: 1 };
   const results = await Promise.all(cfg.calendars.filter((c) => c.url).map(async (c) => {
     try {
-      const evs = await cached(env, `cal:${c.id}:${fromDate}:${toDate}:${c.url.length}`, 900, async () => {
+      // Keyed by window length, not date, so a new day can show yesterday's copy while
+      // another request does the refresh.
+      const evs = await cached(env, `cal3:${c.id}:${daysBetween(fromDate, toDate)}:${c.url.length}`, 900, async () => {
         const res = await fetch(c.url, { cf: { cacheTtl: 300 } });
         if (!res.ok) throw new Error(`Google Calendar answered ${res.status} for ${c.name}`);
-        return { events: eventsInWindow(await res.text(), { tz, fromDate, toDate, calendarId: c.id }) };
-      });
+        return { from: fromDate, events: eventsInWindow(await res.text(), { tz, fromDate, toDate, calendarId: c.id }) };
+      }, budget, (v) => v.from === fromDate);
       return { id: c.id, events: evs.events || [], error: evs.error };
     } catch (err) {
       return { id: c.id, events: [], error: String(err.message || err) };

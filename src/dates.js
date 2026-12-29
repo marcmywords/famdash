@@ -3,8 +3,12 @@
 
 export const DOW_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
+// Building an Intl formatter is slow, and Workers get little CPU, so keep one per zone.
+const dayFmts = new Map();
 export function todayIn(tz, now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  let f = dayFmts.get(tz);
+  if (!f) { f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }); dayFmts.set(tz, f); }
+  return f.format(now);
 }
 
 export function parseYmd(s) {
@@ -44,14 +48,30 @@ export function range(start, n) {
 }
 
 // Offset in minutes of a time zone at a given instant (e.g. -480 for PST).
+// Offsets only change on the hour (or half hour) at most, so remember them per zone and
+// quarter hour.
+const offFmts = new Map();
+const offMemo = new Map();
 export function tzOffsetMinutes(tz, at) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(at);
-  const v = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  const ms = at.getTime();
+  const key = tz + '|' + Math.floor(ms / 900000);
+  const known = offMemo.get(key);
+  if (known !== undefined) return known;
+  let f = offFmts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    offFmts.set(tz, f);
+  }
+  const v = {};
+  for (const p of f.formatToParts(at)) v[p.type] = p.value;
   const asUtc = Date.UTC(+v.year, +v.month - 1, +v.day, +v.hour, +v.minute, +v.second);
-  return Math.round((asUtc - at.getTime()) / 60000);
+  const off = Math.round((asUtc - ms) / 60000);
+  if (offMemo.size > 50000) offMemo.clear();
+  offMemo.set(key, off);
+  return off;
 }
 
 // The instant that is local midnight of a YYYY-MM-DD date in tz.
