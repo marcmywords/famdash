@@ -676,3 +676,5 @@ body.in-photos .fd-pill{display:none}
 /* still frames: no flame motion or sparks on the TV, e-ink frames, Art Mode or screensaver */
 body.tv .flame *,body.eink .flame *,body.art .flame *,body.saver .flame *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.flame *{animation:none!important}}
+/* subpages (Chores, Settings, Siri): start below the status bar when opened from the Home Screen */
+.page{padding-top:max(22px,calc(env(safe-area-inset-top) + 16px))}
