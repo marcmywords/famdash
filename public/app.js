@@ -969,7 +969,7 @@
       if (!state.stillPick) {
         var wide = list.filter(function (q) { return q.w && q.h && q.w / q.h >= 1.2; });
         var pool = wide.length ? wide : list;
-        state.stillPick = pool[Math.floor(Math.random() * pool.length)];
+        state.stillPick = pool[params.get('seed') ? (parseInt(params.get('seed'), 10) || 0) % pool.length : Math.floor(Math.random() * pool.length)];
       }
       var p = state.stillPick, img = box.querySelector('.sp-img'), back = box.querySelector('.sp-back');
       var url = p.u + '=w2000';

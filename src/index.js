@@ -402,7 +402,7 @@ export default {
         const portrait = url.searchParams.get('orient') === 'portrait';
         const fw = portrait ? 1200 : 1600, fh = portrait ? 1600 : 1200;
         const pid = (url.searchParams.get('p') || '').replace(/[^\w-]/g, '').slice(0, 40);
-        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '');
+        const src = '/?still=1' + (pid ? '&p=' + pid : '') + (url.searchParams.get('photos') === '1' ? '&photos=1' : '') + (url.searchParams.get('stress') === '1' ? '&stress=1' : '') + (/^\d+$/.test(url.searchParams.get('seed') || '') ? '&seed=' + url.searchParams.get('seed') : '');
         // native=1 leaves it at full size (for a full-page capture at the panel's own pixels).
         // y=N shifts it up N pixels, so a short window can capture the lower part.
         const native = url.searchParams.get('native') === '1';
