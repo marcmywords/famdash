@@ -862,3 +862,11 @@ body.still .ccount{font-size:12.5px;margin-left:2px}
 .hr3 b{font-size:16px}
 .h3t{font-size:12px}
 .h3r{font-size:11px}
+/* round 6: one margin everywhere on the frame (12px at layout size, 15 panel pixels): the canvas
+   edges and every gap between cards; and gentler corners on every card. */
+body.still{--fg:12px;--fr:18px}
+body.still .wrap{padding:var(--fg);gap:var(--fg)}
+body.still .main{gap:var(--fg)}
+body.still .side,body.still.portrait .side{gap:var(--fg);padding:0 var(--fg) var(--fg) var(--fg);margin:0 calc(-1 * var(--fg)) calc(-1 * var(--fg))}
+body.still .still-left{gap:var(--fg)}
+body.still .still-photo,body.still .cal,body.still .panel{border-radius:var(--fr)}
