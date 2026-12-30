@@ -668,8 +668,9 @@
     for (var i = 0; i < 22; i++) {
       var fleck = i >= 12;
       // aim all round, but fewer straight down
-      var a = rnd() * Math.PI * 2;
-      if (Math.sin(a) > 0.55) a = -a;
+      var n = fleck ? 10 : 12, j = fleck ? i - 12 : i;
+      var a = (j + (fleck ? 0.5 : 0) + (rnd() - 0.5) * 0.8) / n * Math.PI * 2 - Math.PI / 2;
+      if (Math.sin(a) > 0.6) a = -a + (rnd() - 0.5) * 0.4;
       var v = (fleck ? 270 : 210) + rnd() * (fleck ? 170 : 130);
       out.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, k: 6 + rnd() * 3, lift: 240 + rnd() * 300,
         dl: 0.2 + rnd() * 0.07, life: (fleck ? 0.75 : 1.05) + rnd() * 0.5,
