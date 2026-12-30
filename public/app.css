@@ -1249,3 +1249,6 @@ body.still.full .top .trip{min-width:0}
 /* Settings: the calendar and frame name fields show as normal white fields, so they line up
    with the address field under them rather than sitting 8px to the left. */
 .set .calhead input.fname{margin-left:0}
+/* Frame portrait photo view: four chore columns are narrow, so the done count (the bar already
+   shows it) gives its room to the name, which was cut to "Melis…" and "Con…". */
+body.still.portrait:not(.full) .cwho .ccount{display:none}
