@@ -1238,9 +1238,6 @@ body.still .ffield,body.still .ffront,body.still .ffx{display:none}
 .aday .evb{position:relative;padding-right:34px}
 .aday .evb.multi{padding-right:54px}
 .aday .evb .dots{position:absolute;top:7px;right:8px;margin:0}
-/* Desktop side column scrolls without showing a scrollbar. */
-.side{scrollbar-width:none}
-.side::-webkit-scrollbar{display:none}
 /* Frame portrait header: the trip's packing line repeats the day count, and with it the row ran
    past the right edge and cut the weather off. */
 body.still.full.portrait .top .trip small{display:none}
