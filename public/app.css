@@ -1036,11 +1036,10 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .hero.celebrate .hero-flame::before{content:"";position:absolute;left:50%;top:56%;width:82px;height:82px;margin:-41px 0 0 -41px;border-radius:50%;z-index:0;pointer-events:none;
   background:radial-gradient(circle,rgba(255,170,60,.30) 0,rgba(255,150,50,.12) 45%,rgba(255,150,50,0) 70%);opacity:0;animation:halo 1.3s cubic-bezier(.25,.6,.3,1) .12s 1 both}
 @keyframes halo{0%{opacity:0;transform:scale(.6)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
-/* embers (the first 12 sparks) and flecks (the next 10): at ignition they blast outward from the
-   flame's heart in every direction, slow down fast as if through air, then float up and off the
-   top of the card, keeping their spread, and burn out */
+/* embers (the first 12 sparks) and flecks (the next 10): moved by sparksAt() in app.js, which gives
+   each one momentum, drag and lift; the --ox and similar values below are no longer used */
 .hero.celebrate .spark{top:46%;z-index:2;box-shadow:0 0 3px rgba(255,160,40,.8);
-  animation:ember var(--life,1s) linear var(--dl,.28s) 1 both}
+  animation:none;will-change:transform,opacity}
 .hero.celebrate .spark:nth-of-type(1){--ox:0.0px;--oy:-20.0px;--mx:-0.7px;--my:-36.9px;--ex:1.8px;--ey:-73.2px;--dl:0.27s;--life:1.31s;width:3px;height:3px}
 .hero.celebrate .spark:nth-of-type(2){--ox:13.8px;--oy:-19.7px;--mx:15.6px;--my:-37.9px;--ex:11.3px;--ey:-79.8px;--dl:0.28s;--life:1.25s;width:2.2px;height:2.2px}
 .hero.celebrate .spark:nth-of-type(3){--ox:-13.8px;--oy:-19.7px;--mx:-17.3px;--my:-38.3px;--ex:-21.7px;--ey:-73.2px;--dl:0.28s;--life:1.25s;width:3px;height:3px}

@@ -658,14 +658,50 @@
     f.lastChild.setAttribute('scale', amp.toFixed(1));
     hero.style.filter = 'url(#fdheat)';
   }
+  // The sparks, moved by a little physics so each one has real momentum: it leaves the flame's heart
+  // fast in its own direction, air drag bleeds that speed off, and the rising heat lifts it, so it
+  // curves from shooting out into floating up and off the card in one smooth motion. Each has its
+  // own speed, drag, lift, flutter and life; fast ones stretch along their path like streaks.
+  var SPK = (function () {
+    var seed = 20261230, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    var out = [];
+    for (var i = 0; i < 22; i++) {
+      var fleck = i >= 12;
+      // aim all round, but fewer straight down
+      var a = rnd() * Math.PI * 2;
+      if (Math.sin(a) > 0.55) a = -a;
+      var v = (fleck ? 230 : 170) + rnd() * (fleck ? 140 : 110);
+      out.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, k: 6.5 + rnd() * 3.5, lift: 330 + rnd() * 330,
+        dl: 0.2 + rnd() * 0.07, life: (fleck ? 0.75 : 1.05) + rnd() * 0.5,
+        wa: 1.2 + rnd() * 2.6, ww: 7 + rnd() * 8, wp: rnd() * 6.28 });
+    }
+    return out;
+  })();
+  function sparksAt(hero, t) {
+    var els = hero.querySelectorAll('.spark');
+    for (var i = 0; i < els.length && i < SPK.length; i++) {
+      var p = SPK[i], u = t - p.dl, el = els[i];
+      if (u <= 0 || u >= p.life) { el.style.opacity = '0'; continue; }
+      var e = Math.exp(-p.k * u), f = (1 - e) / p.k, term = p.lift / p.k;
+      // velocity decays towards a steady upward drift; position is its integral
+      var x = p.vx * f, y = p.vy * f - term * (u - f);
+      var vx = p.vx * e, vy = p.vy * e - term * (1 - e);
+      x += p.wa * Math.sin(p.ww * u + p.wp) * Math.min(1, u / 0.25);
+      var sp = Math.sqrt(vx * vx + vy * vy), ang = Math.atan2(vy, vx) * 180 / Math.PI;
+      var q = u / p.life, op = u < 0.04 ? u / 0.04 : q > 0.55 ? Math.max(0, 1 - (q - 0.55) / 0.45) : 1;
+      var sc = 1.25 - 0.85 * q, st = 1 + Math.min(2.2, sp / 110);
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ang.toFixed(0) + 'deg) scale(' + (st * sc).toFixed(2) + ',' + sc.toFixed(2) + ')';
+    }
+  }
   function startFlameBurst(root) {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     (root || app).querySelectorAll('.hero.celebrate').forEach(function (hero) {
       var t0 = performance.now();
       (function step() {
         var t = (performance.now() - t0) / 1000;
-        heatAt(hero, t);
-        if (t < 0.7) requestAnimationFrame(step); else hero.style.filter = '';
+        heatAt(hero, t); sparksAt(hero, t);
+        if (t < 1.9) requestAnimationFrame(step); else hero.style.filter = '';
       })();
     });
   }
@@ -1772,10 +1808,10 @@
       flameSvg(54, true, true) + burstFx() + sparks() + '</div>' + HEAT + '<div class="hero-txt"><div class="hero-n">' + streakNum(5, ' celebrate') + ' day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
     if (params.get('fxdbg')) app.insertAdjacentHTML('beforeend', '<style>.spark{opacity:1!important;outline:1px solid red;animation:none!important}.hero-flame{outline:1px solid blue}</style>');
     var hero = app.querySelector('.hero');
-    if (ms < 0) { var t0 = performance.now(); (function step() { var t = (performance.now() - t0) / 1000; heatAt(hero, t); if (t < 0.7) requestAnimationFrame(step); })(); setTimeout(function () { fxPreview(ms); }, 2200); return; } // ?fx=-1 replays it
+    if (ms < 0) { var t0 = performance.now(); (function step() { var t = (performance.now() - t0) / 1000; heatAt(hero, t); sparksAt(hero, t); if (t < 1.9) requestAnimationFrame(step); })(); setTimeout(function () { fxPreview(ms); }, 2200); return; } // ?fx=-1 replays it
     // Hold every animation at that moment, catching any that start a frame or two late.
     var n = 0, hold = setInterval(function () {
-      heatAt(hero, ms / 1000);
+      heatAt(hero, ms / 1000); sparksAt(hero, ms / 1000);
       (document.getAnimations ? document.getAnimations() : []).forEach(function (a) { a.pause(); a.currentTime = ms; });
       if (++n > 40) clearInterval(hold);
     }, 16);
