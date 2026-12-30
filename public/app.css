@@ -1077,3 +1077,4 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .numfx .nform:nth-of-type(16){--fx:10px;--fy:20px;--tx:4px;--ty:0px;animation-delay:.38s}
 @keyframes numin{0%{opacity:0;transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) scale(.6)}25%{opacity:1}85%{opacity:1;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.1)}100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.4)}}
 @media (prefers-reduced-motion:reduce){.numfx .nold{display:none}.numfx .nnew,.numfx i{animation:none!important}.numfx i{display:none}}
+.hero.celebrate .hero-n b.numfx{animation:none}
