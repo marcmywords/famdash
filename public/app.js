@@ -343,7 +343,7 @@
     playIntro();
     mountPhotoCard();
     if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillWeek(); }
-    else markStuck();
+    else { markStuck(); startFlameBurst(); }
   }
   // Portrait frame: the hourly strip shows only when the left column still ends no lower than
   // the chores beside it; the weather card then stretches to meet the chores' bottom edge.
@@ -628,11 +628,40 @@
   /* ---------- streaks ---------- */
   // An original layered flame: outer tongue in the person's colour, a lighter middle, a warm core.
   // Our own flame: one bold rounded shape with a warm core. Flat fills, no gradients.
-  function flameSvg(size, lit) {
+  // The flame. Its outline is six curves; while the day's last chore is celebrated (cel), the
+  // outline and core blend through a few hand-drawn shapes (tip whipping left and right, the left
+  // tongue licking up), two small licks break off and rise, and it lands back on the icon exactly.
+  var FL_OUTER = 'M18.5 2.5C22.8 7.6 28.0 13.4 28.0 21.6C28.0 28.7 22.7 33.5 16.0 33.5C9.3 33.5 4.0 28.7 4.0 21.9C4.0 17.3 6.0 13.7 8.8 11.3C9.1 14.3 10.2 16.2 12.1 17.0C11.9 11.4 14.2 6.4 18.5 2.5Z';
+  var FL_CORE = 'M16.0 17.6C18.7 20.6 21.0 23.0 21.0 26.4C21.0 29.3 18.8 31.4 16.0 31.4C13.2 31.4 11.0 29.3 11.0 26.4C11.0 23.0 13.3 20.6 16.0 17.6Z';
+  var FL_OUTER_SEQ = 'M18.5 2.5C22.8 7.6 28.0 13.4 28.0 21.6C28.0 28.7 22.7 33.5 16.0 33.5C9.3 33.5 4.0 28.7 4.0 21.9C4.0 17.3 6.0 13.7 8.8 11.3C9.1 14.3 10.2 16.2 12.1 17.0C11.9 11.4 14.2 6.4 18.5 2.5Z;M13.5 -3.5C17.8 1.6 27.5 11.4 27.5 19.6C27.5 26.7 22.7 33.5 16.0 33.5C9.3 33.5 5.0 28.7 5.0 21.9C5.0 17.3 3.0 8.7 5.8 6.3C6.1 9.3 9.4 14.2 11.3 15.0C11.1 9.4 9.2 0.4 13.5 -3.5Z;M22.5 -4.5C26.8 0.6 29.0 10.4 29.0 18.6C29.0 25.7 22.7 33.5 16.0 33.5C9.3 33.5 4.0 27.7 4.0 20.9C4.0 16.3 4.5 5.7 7.3 3.3C7.6 6.3 10.8 12.2 12.7 13.0C12.5 7.4 18.2 -0.6 22.5 -4.5Z;M15.5 -1.5C19.8 3.6 27.5 12.4 27.5 20.6C27.5 27.7 22.7 33.5 16.0 33.5C9.3 33.5 4.5 28.7 4.5 21.9C4.5 17.3 2.0 10.7 4.8 8.3C5.1 11.3 9.2 15.2 11.1 16.0C10.9 10.4 11.2 2.4 15.5 -1.5Z;M20.0 1.0C24.3 6.1 28.0 13.4 28.0 21.6C28.0 28.7 22.7 33.5 16.0 33.5C9.3 33.5 4.0 28.7 4.0 21.9C4.0 17.3 6.5 12.2 9.3 9.8C9.6 12.8 10.5 15.7 12.4 16.5C12.2 10.9 15.7 4.9 20.0 1.0Z;M18.5 2.5C22.8 7.6 28.0 13.4 28.0 21.6C28.0 28.7 22.7 33.5 16.0 33.5C9.3 33.5 4.0 28.7 4.0 21.9C4.0 17.3 6.0 13.7 8.8 11.3C9.1 14.3 10.2 16.2 12.1 17.0C11.9 11.4 14.2 6.4 18.5 2.5Z';
+  var FL_CORE_SEQ = 'M16.0 17.6C18.7 20.6 21.0 23.0 21.0 26.4C21.0 29.3 18.8 31.4 16.0 31.4C13.2 31.4 11.0 29.3 11.0 26.4C11.0 23.0 13.3 20.6 16.0 17.6Z;M14.0 13.6C16.7 16.6 21.6 23.0 21.6 26.4C21.6 29.3 18.8 31.4 16.0 31.4C13.2 31.4 10.4 29.3 10.4 26.4C10.4 23.0 11.3 16.6 14.0 13.6Z;M17.5 12.6C20.2 15.6 21.4 23.0 21.4 26.4C21.4 29.3 18.8 31.4 16.0 31.4C13.2 31.4 10.6 29.3 10.6 26.4C10.6 23.0 14.8 15.6 17.5 12.6Z;M15.0 15.6C17.7 18.6 21.3 23.0 21.3 26.4C21.3 29.3 18.8 31.4 16.0 31.4C13.2 31.4 10.7 29.3 10.7 26.4C10.7 23.0 12.3 18.6 15.0 15.6Z;M16.4 17.0C19.1 20.0 21.0 23.0 21.0 26.4C21.0 29.3 18.8 31.4 16.0 31.4C13.2 31.4 11.0 29.3 11.0 26.4C11.0 23.0 13.7 20.0 16.4 17.0Z;M16.0 17.6C18.7 20.6 21.0 23.0 21.0 26.4C21.0 29.3 18.8 31.4 16.0 31.4C13.2 31.4 11.0 29.3 11.0 26.4C11.0 23.0 13.3 20.6 16.0 17.6Z';
+  var FL_SPLINES = '.3 0 .2 1;.45 0 .55 1;.45 0 .55 1;.45 0 .55 1;.3 0 .3 1';
+  var FL_TIMES = '0;.2;.42;.62;.82;1';
+  function flameSvg(size, lit, cel) {
+    var morph = function (seq) { return cel ? '<animate class="flm" attributeName="d" begin="indefinite" dur="0.86s" fill="remove" calcMode="spline" values="' + seq + '" keyTimes="' + FL_TIMES + '" keySplines="' + FL_SPLINES + '"/>' : ''; };
+    // a lick that breaks off a tip, rises and burns out
+    var lick = function (x, y, tx, ty, at, sc) {
+      return '<path class="fo1 flk" d="M0 -3C1.3 -1.3 2 0 2 1.3 2 2.4 1.1 3.2 0 3.2S-2 2.4 -2 1.3C-2 0 -1.3 -1.3 0 -3Z" opacity="0" transform="translate(' + x + ' ' + y + ')">' +
+        '<animateTransform class="flm" attributeName="transform" type="translate" begin="indefinite" dur="0.5s" fill="freeze" calcMode="spline" keySplines=".2 .6 .3 1" keyTimes="0;1" values="' + x + ' ' + y + ';' + tx + ' ' + ty + '" additive="replace"/>' +
+        '<animate class="flm" attributeName="opacity" begin="indefinite" dur="0.5s" fill="freeze" values="0;1;.9;0" keyTimes="0;.15;.55;1"/>' +
+        '<animateTransform class="flm" attributeName="transform" type="scale" begin="indefinite" dur="0.5s" fill="freeze" values="' + sc + ';' + (sc * 0.35).toFixed(2) + '" additive="sum"/></path>';
+    };
     return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 36" width="' + size + '" height="' + Math.round(size * 1.125) + '" aria-hidden="true">' +
-      '<g class="fo"><path class="fo1" stroke-linejoin="round" stroke-width="2.4" d="M18.5 2.5C22.8 7.6 28 13.4 28 21.6 28 28.7 22.7 33.5 16 33.5S4 28.7 4 21.9c0-4.6 2-8.2 4.8-10.6.3 3 1.4 4.9 3.3 5.7-.2-5.6 2.1-10.6 6.4-14.5Z"/>' +
-      '<g class="fi"><path class="fi1" d="M16 17.6c2.7 3 5 5.4 5 8.8 0 2.9-2.2 5-5 5s-5-2.1-5-5c0-3.4 2.3-5.8 5-8.8Z"/></g></g>' +
+      '<g class="fo"><path class="fo1" stroke-linejoin="round" stroke-width="2.4" d="' + FL_OUTER + '">' + morph(FL_OUTER_SEQ) + '</path>' +
+      '<g class="fi"><path class="fi1" d="' + FL_CORE + '">' + morph(FL_CORE_SEQ) + '</path></g></g>' +
+      (cel ? '<g class="flks" data-at="0.3">' + lick(17, 1, 15, -9, 0, 1.1) + '</g><g class="flks" data-at="0.42">' + lick(7, 7, 4, -4, 0, .8) + '</g>' : '') +
       (lit ? '<g class="fsps"><circle class="fsp s1" cx="11.5" cy="13" r="1.7"/><circle class="fsp s2" cx="20.5" cy="11" r="1.4"/><circle class="fsp s3" cx="16" cy="7" r="1.2"/><circle class="fsp s4" cx="13.5" cy="9" r="1"/></g>' : '') + '</svg>';
+  }
+  // Starts the drawn burst on a freshly rendered celebrating flame: the outline 0.12s in, as the
+  // flame ignites, and each breaking lick at its own moment.
+  function startFlameBurst(root) {
+    (root || app).querySelectorAll('.hero.celebrate svg.flame').forEach(function (svg) {
+      svg.querySelectorAll('.fo1 > .flm, .fi1 > .flm').forEach(function (a) { try { a.beginElementAt(0.12); } catch (e) {} });
+      svg.querySelectorAll('.flks').forEach(function (g) {
+        var at = Number(g.getAttribute('data-at')) || 0.3;
+        g.querySelectorAll('.flm').forEach(function (a) { try { a.beginElementAt(at); } catch (e) {} });
+      });
+    });
   }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // The last seven days, ending today: a filled check for a full day, a shield for a saved day,
@@ -722,7 +751,7 @@
       : k.finished ? 'Everyone\'s done today'
       : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one left' : k.left.length + ' people still have chores');
     var who = k.due.map(function (r) { return '<span class="fwho' + (r.ok ? ' ok' : '') + '" title="' + esc(r.p.name) + (r.ok ? ' is done' : ' has chores left') + '">' + avatar(r.p) + '</span>'; }).join('');
-    return '<div class="panel hero fam' + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
+    return '<div class="panel hero fam' + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit, !!cel) + sparks() + '</div>' +
       '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day family streak</div><div class="hero-msg">' + msg + '</div>' +
       (who ? '<div class="fwhos">' + who + '</div>' : '') + '</div></div>' +
       weekRow('_family', k.hist, k.finished ? 'f' : 'open') +
@@ -793,7 +822,7 @@
       : k.finished ? 'All done today. Nice work!'
       : (left === 1 ? '1 chore left today' : left + ' chores left today');
     var s = (state.data.streaks || {})[p.id] || {};
-    return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
+    return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit, !!cel) + sparks() + '</div>' +
       '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
       (k.shields ? '<div class="hero-sub">' + k.shields + ' shield' + (k.shields === 1 ? '' : 's') + ': a missed day won\'t break your streak.</div>' : '') + '</div></div>' +
       weekRow(p.id, s.hist || {}, k.due === 0 ? 'none' : k.finished ? 'f' : 'open') +
@@ -1733,11 +1762,15 @@
       });
     } catch (e) {}
     app.innerHTML = '<div style="padding:40px;max-width:420px;zoom:' + (Number(params.get('fxz')) || 1) + '"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
-      flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n">' + streakNum(5, ' celebrate') + ' day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
+      flameSvg(54, true, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n">' + streakNum(5, ' celebrate') + ' day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
     if (params.get('fxdbg')) app.insertAdjacentHTML('beforeend', '<style>.spark{opacity:1!important;outline:1px solid red;animation:none!important}.hero-flame{outline:1px solid blue}</style>');
-    if (ms < 0) { setTimeout(function () { fxPreview(ms); }, 1800); return; } // ?fx=-1 replays it
+    if (ms < 0) { startFlameBurst(); setTimeout(function () { fxPreview(ms); }, 1800); return; } // ?fx=-1 replays it
     // Hold every animation at that moment, catching any that start a frame or two late.
+    startFlameBurst();
+    var svgs = app.querySelectorAll('svg.flame'), t0 = [];
+    svgs.forEach(function (sv, i) { t0[i] = sv.getCurrentTime(); });
     var n = 0, hold = setInterval(function () {
+      svgs.forEach(function (sv, i) { sv.pauseAnimations(); sv.setCurrentTime(t0[i] + ms / 1000); });
       (document.getAnimations ? document.getAnimations() : []).forEach(function (a) { a.pause(); a.currentTime = ms; });
       if (++n > 40) clearInterval(hold);
     }, 16);
