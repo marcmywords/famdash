@@ -1024,7 +1024,7 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 @keyframes ignite{
   0%{transform:scale(1,1);--fl-o:#e4dfd9;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.3,0,.5,1)}
   13%{transform:scale(1.07,.9);--fl-o:#e9d6c2;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.2,0,.1,1)}
-  30%{transform:scale(.92,1.13);--fl-o:#ff9b21;--fl-i:#fff2c4;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  30%{transform:scale(.95,1.06);--fl-o:#ff9b21;--fl-i:#fff2c4;animation-timing-function:cubic-bezier(.45,0,.55,1)}
   47%{transform:scale(1.04,.95);--fl-i:#ffe07a;animation-timing-function:cubic-bezier(.45,0,.55,1)}
   62%{transform:scale(.975,1.035);animation-timing-function:cubic-bezier(.45,0,.55,1)}
   77%{transform:scale(1.012,.99);animation-timing-function:cubic-bezier(.45,0,.55,1)}
