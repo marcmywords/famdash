@@ -994,3 +994,14 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
     opacity:0;transition:opacity .3s ease}
   body:not(.still):not(.tv) .whobar.stuck::before{opacity:1}
 }
+/* Portrait tablets: the streak card is wide, so the week sits beside the flame and message in a
+   compact row of its own instead of spreading seven dots across the whole width. */
+@media (min-width:600px) and (max-width:900px){
+  body:not(.still):not(.tv) .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:28px;row-gap:6px;align-items:center;padding:18px 22px}
+  body:not(.still):not(.tv) .hero>.hero-top{grid-column:1;grid-row:1 / span 2}
+  body:not(.still):not(.tv) .hero>.wkrow{grid-column:2;grid-row:1;margin-top:0;grid-template-columns:repeat(7,34px);gap:6px}
+  body:not(.still):not(.tv) .hero>.wkrow .wk i{width:30px;height:30px}
+  body:not(.still):not(.tv) .hero>.hero-sub{grid-column:2;grid-row:2;margin-top:2px;text-align:center}
+  body:not(.still):not(.tv) .hero .hero-n{font-size:19px}
+  body:not(.still):not(.tv) .hero .hero-n b{font-size:38px}
+}
