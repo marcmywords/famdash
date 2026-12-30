@@ -193,6 +193,7 @@
     colsT = setTimeout(function () {
       if (photo.on) { if (stripCols() !== state.stripShown) drawPhotoInfo(); }
       else if (!MOBILE.matches && state.data && weekCols() !== state.colsShown) renderDashboard();
+      else if (!STILL) fitEventTitles();
     }, 150);
   });
   function renderDashboard() {
@@ -346,7 +347,16 @@
     playIntro();
     mountPhotoCard();
     if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillSide(); fitStillWeek(); }
-    else { markStuck(); startFlameBurst(); startShieldBurst(); }
+    else { markStuck(); fitEventTitles(); startFlameBurst(); startShieldBurst(); }
+  }
+  // A short event in the grid shows its title and time on one line. Where the title would be
+  // cut off, the time gives way, since the block's place in the grid already says when it is.
+  function fitEventTitles() {
+    app.querySelectorAll('.cal .evb .evi').forEach(function (b) {
+      var ev = b.parentNode, t = b.querySelector('.et');
+      ev.classList.remove('notime');
+      if (t && getComputedStyle(b).flexDirection === 'row' && t.scrollWidth > t.clientWidth + 1) ev.classList.add('notime');
+    });
   }
   // Portrait frame: the hourly strip shows only when the left column still ends no lower than
   // the chores beside it; the weather card then stretches to meet the chores' bottom edge.
