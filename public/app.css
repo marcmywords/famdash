@@ -1147,7 +1147,7 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .ffx .ff{visibility:hidden}
 .hero.shieldup .ffx .ff{animation:sframe .07s linear var(--d) 1}
 .hero-flame .hshock{opacity:0;transform-origin:47px 50.5px}
-.hero.shieldup .hshock{animation:hshock .36s cubic-bezier(.1,.7,.3,1) .2s 1 both}
+.hero.shieldup .hshock{animation:hshock .36s cubic-bezier(.1,.7,.3,1) .2s 1 forwards}
 @keyframes hshock{0%{opacity:1;transform:scale(.5) rotate(0)}70%{opacity:.5}100%{opacity:0;transform:scale(1.45) rotate(-12deg)}}
 /* the flame ducks at the impact, flashes ice white for a beat and springs back */
 .hero.shieldup .hero-flame .flame{transform-origin:50% 92%}
