@@ -1130,10 +1130,10 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .smoke .sf{visibility:hidden}
 .hero.celebrate .smoke .sf{animation:sframe .07s linear var(--d) 1}
 @keyframes sframe{0%,100%{visibility:visible}}
-.hero-flame .shock{position:absolute;left:50%;top:60%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;z-index:0;pointer-events:none;
+.hero-flame .shock{position:absolute;left:50%;top:56%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;z-index:0;pointer-events:none;
   border:3px solid rgba(255,190,110,.75);box-shadow:0 0 6px rgba(255,170,70,.45),inset 0 0 6px rgba(255,170,70,.45);opacity:0}
 .hero.celebrate .shock{animation:shock .34s cubic-bezier(.1,.7,.3,1) .2s 1 both}
-@keyframes shock{0%{opacity:1;transform:scale(.25);border-width:6px}70%{opacity:.5}100%{opacity:0;transform:scale(1.5);border-width:1px}}
+@keyframes shock{0%{opacity:1;transform:scale(.25);border-width:6px}70%{opacity:.5}100%{opacity:0;transform:scale(1.22);border-width:1px}}
 .hero.celebrate{animation:jolt .3s linear .2s 1 both}
 @keyframes jolt{0%{transform:none}15%{transform:translate(-2px,1.5px)}32%{transform:translate(2px,-1px)}50%{transform:translate(-1.5px,-.5px)}70%{transform:translate(1px,.5px)}100%{transform:none}}
 .hero .heatdefs{position:absolute;width:0;height:0;overflow:hidden}
