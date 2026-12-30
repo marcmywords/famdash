@@ -531,16 +531,15 @@
   // Haptics. Android uses the Vibration API. iPhone Safari has no such API, but since iOS 18
   // flipping a switch-style checkbox gives a light tap, so a hidden one is flipped for each beat.
   var haptic = (function () {
-    var lbl = null;
     function iosTap() {
-      if (!lbl) {
-        lbl = document.createElement('label');
-        lbl.setAttribute('aria-hidden', 'true');
-        lbl.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
-        lbl.innerHTML = '<input type="checkbox" switch tabindex="-1">';
-        document.body.appendChild(lbl);
-      }
+      // A fresh switch each time, put in <head> where it can't show, flipped through its label
+      // and removed again.
+      var lbl = document.createElement('label'), box = document.createElement('input');
+      box.type = 'checkbox'; box.setAttribute('switch', '');
+      lbl.setAttribute('aria-hidden', 'true'); lbl.style.display = 'none';
+      lbl.appendChild(box); document.head.appendChild(lbl);
       lbl.click();
+      document.head.removeChild(lbl);
     }
     var canVibrate = typeof navigator.vibrate === 'function';
     // beats: [ms from now, strength 1-3]; vib: the matching Android pattern
@@ -732,7 +731,7 @@
     return whose + (state.data.pausedOnTrip ? ' is paused while you\'re away.' : ' is paused today.') + ' Chores done today don\'t count either way.';
   }
   var PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10M15 7v10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-  function sparks() { return '<i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>'; }
+  function sparks() { return new Array(13).join('<i class="spark"></i>'); }
   var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
   function tripText(t) {
     if (!t) return '';
