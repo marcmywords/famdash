@@ -347,7 +347,24 @@
     playIntro();
     mountPhotoCard();
     if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillSide(); fitStillWeek(); }
-    else { markStuck(); fitEventTitles(); startFlameBurst(); startShieldBurst(); }
+    else { markStuck(); fitEventTitles(); if (TV) fitTvSide(); startFlameBurst(); startShieldBurst(); }
+  }
+  // The TV can't be scrolled, so the side column is trimmed to what fits: first the later days
+  // of a person's week (whole days, never half of one), then whole cards from the bottom.
+  function fitTvSide() {
+    var side = app.querySelector('.side');
+    if (!side) return;
+    var over = function () { return side.scrollHeight > side.clientHeight + 1; };
+    var wk = side.querySelector('.pweek');
+    while (wk && over()) {
+      var labels = wk.querySelectorAll('.cwho');
+      if (labels.length <= 1) break;
+      var last = labels[labels.length - 1];
+      while (last.nextSibling) last.nextSibling.remove();
+      last.remove();
+    }
+    var cards = side.querySelectorAll(':scope>.panel:not(.hero)');
+    for (var i = cards.length - 1; i > 0 && over(); i--) cards[i].remove();
   }
   // A short event in the grid shows its title and time on one line. Where the title would be
   // cut off, the time gives way, since the block's place in the grid already says when it is.
@@ -358,8 +375,7 @@
       if (t && getComputedStyle(b).flexDirection === 'row' && t.scrollWidth > t.clientWidth + 1) ev.classList.add('notime');
     });
   }
-  // Portrait frame: the hourly strip shows only when the left column still ends no lower than
-  // the chores beside it; the weather card then stretches to meet the chores' bottom edge.
+  // Portrait frame: the weather card stretches to meet the chores' bottom edge (see fitStillLeft).
   // Coming up shows only the days that fit whole; a later day that would be cut off is dropped.
   function fitStillWeek() {
     var box = app.querySelector('.sweek');
@@ -371,9 +387,13 @@
     var left = app.querySelector('.still-left'), chores = left && left.parentNode.querySelector(':scope>.panel');
     if (!left || !chores || !document.body.classList.contains('portrait')) return;
     left.style.alignSelf = chores.style.alignSelf = 'flex-start';
+    // Marc wants the 3-hourly forecast kept: when the left column runs taller than the chores,
+    // the row grows and the photo above gives up the height. Only a photo squeezed below
+    // 300px gives the forecast up.
     var box = left.querySelector('.hrs');
-    if (box && left.offsetHeight > chores.offsetHeight + 1) box.remove();
     left.style.alignSelf = chores.style.alignSelf = '';
+    var ph = app.querySelector('.wrap>.still-photo');
+    if (box && ph && ph.offsetHeight < 300) box.remove();
   }
   // Landscape frame: the side column can't scroll, so when a busy chores list pushes the
   // weather card past the bottom edge, the hourly strip goes first.
@@ -454,7 +474,7 @@
         week += '<div class="cwho small">' + LONGDAY[dowOf(date)] + '</div>';
         list.forEach(function (c) { week += choreButton(c, state.person, date, d.done[date] || {}); });
       });
-      if (week) html += '<div class="panel"><h2>' + esc(p.name) + '\'s week</h2>' + week + '</div>';
+      if (week) html += '<div class="panel pweek"><h2>' + esc(p.name) + '\'s week</h2>' + week + '</div>';
     }
     if (!d.chores.length) html += '<div class="panel"><div class="none">No chores yet. <a href="/chores">Add the first one</a>.</div></div>';
     html += bonusPanel();
@@ -918,8 +938,8 @@
   }
   function packText(t) {
     if (!t || t.phase !== 'pack') return '';
-    var lead = t.days === 7 ? '1 week to go' : t.days === 1 ? '1 day to go' : t.days + ' days to go';
-    return lead + ': start laundry and packing';
+    // The trip's own line already counts the days down, so this one only says what to do.
+    return 'Start laundry and packing';
   }
   function tripChip() {
     var t = state.data.trip;
@@ -1525,26 +1545,37 @@
       '<button class="btn" id="add">Add a chore</button><div id="form"></div>';
     var bonus = chores.filter(function (c) { return c.freq === 'bonus'; });
     chores = chores.filter(function (c) { return c.freq !== 'bonus'; }).concat(bonus);
+    // Each person's list starts folded to one row with a count; a tap opens it. What's open
+    // stays open while editing, and arriving to add a chore for someone opens theirs.
+    var open = state.openFolds || (state.openFolds = {});
+    if (params.get('add') === '1' && params.get('p')) open[params.get('p')] = true;
+    var fold = function (key, head, n, body) {
+      return '<details class="fold" data-fold="' + esc(key) + '"' + (open[key] ? ' open' : '') + '><summary>' + head +
+        '<span class="fcount">' + n + (n === 1 ? ' chore' : ' chores') + '</span>' + CHEV_R + '</summary><div class="fbody">' + body + '</div></details>';
+    };
     people.forEach(function (p) {
       var mine = chores.filter(function (c) { return c.freq !== 'bonus' && c.people.indexOf(p.id) >= 0; });
-      html += '<div class="who" style="margin-top:18px">' + avatar(p) + esc(p.name) + '</div>';
-      if (!mine.length) html += '<div class="none">No chores yet</div>';
+      var rows = mine.length ? '' : '<div class="none">No chores yet</div>';
       mine.forEach(function (c) {
-        html += '<div class="row pc-' + esc(p.color) + '"><span class="ci big">' + iconSvg(c.icon || autoIcon(c), CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 && c.freq !== 'bonus' ? (c.each ? ' · each their own' : ' · shared') : '') + '</small></div>' +
+        rows += '<div class="row pc-' + esc(p.color) + '"><span class="ci big">' + iconSvg(c.icon || autoIcon(c), CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + esc(whenText(c)) + (c.people.length > 1 && c.freq !== 'bonus' ? (c.each ? ' · each their own' : ' · shared') : '') + '</small></div>' +
           '<button class="btn ghost" data-edit="' + esc(c.id) + '">Edit</button></div>';
       });
+      html += fold(p.id, '<span class="who">' + avatar(p) + esc(p.name) + '</span>', mine.length, rows);
     });
-    html += '<div class="who" style="margin-top:22px">Bonus jobs</div>';
-    if (!bonus.length) html += '<div class="none">None yet. Add a chore and pick Bonus job.</div>';
+    var brows = bonus.length ? '' : '<div class="none">None yet. Add a chore and pick Bonus job.</div>';
     bonus.forEach(function (c) {
       var by = c.claimed ? people.filter(function (x) { return x.id === c.claimed.pid; })[0] : null;
-      html += '<div class="row' + (c.claimed ? ' claimed' : '') + '"><span class="ci big">' + iconSvg(c.icon || c.iconName || 'sparkle', CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + (c.claimed ? 'Done by ' + esc(by ? by.name : 'someone') + ' on ' + esc(new Date(c.claimed.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })) + ' · ' : '') + esc(whenText(c)) + (c.people.length ? ' · ' + c.people.map(function (id) { var p = people.filter(function (x) { return x.id === id; })[0]; return p ? esc(p.name) : ''; }).join(', ') : ' · anyone') + '</small></div>' +
+      brows += '<div class="row' + (c.claimed ? ' claimed' : '') + '"><span class="ci big">' + iconSvg(c.icon || c.iconName || 'sparkle', CHORE_ICONS) + '</span><div class="grow"><b>' + esc(c.title) + '</b><small>' + (c.claimed ? 'Done by ' + esc(by ? by.name : 'someone') + ' on ' + esc(new Date(c.claimed.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })) + ' · ' : '') + esc(whenText(c)) + (c.people.length ? ' · ' + c.people.map(function (id) { var p = people.filter(function (x) { return x.id === id; })[0]; return p ? esc(p.name) : ''; }).join(', ') : ' · anyone') + '</small></div>' +
         '<button class="btn ghost" data-edit="' + esc(c.id) + '">Edit</button></div>';
     });
+    html += fold('bonus', '<span class="who"><span class="ci fbonus">' + SHIELD + '</span>Bonus jobs</span>', bonus.length, brows).replace(' chores</span>', ' jobs</span>').replace(' chore</span>', ' job</span>');
     html += '</div>';
     app.className = '';
     app.innerHTML = html;
     playIntro();
+    app.querySelectorAll('details[data-fold]').forEach(function (d) {
+      d.addEventListener('toggle', function () { open[d.getAttribute('data-fold')] = d.open; });
+    });
     document.getElementById('add').onclick = function () { editing = { people: [], freq: 'weekly', days: [], monthMode: 'date', monthDay: 1, nth: 1, nthWeekday: 6, start: todayStr() }; drawForm(people, chores); };
     // Arrived from the dashboard's "Add a chore": open the form straight away, for that person if one was picked.
     if (params.get('add') === '1' && !state.addOpened) {

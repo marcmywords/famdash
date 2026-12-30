@@ -1261,3 +1261,26 @@ body.still.portrait:not(.full) .cwho .ccount{display:none}
 .sday .evb:has(.dot+.dot){padding-right:40px}
 .person-view .sday .evb .dots{display:none}
 .person-view .sday .evb:has(.dot){padding-right:9px}
+/* Week grid: the hours stop short of the card's rounded bottom-right corner, so a late event in
+   the last column never runs into the curve. */
+.cal-head,.cal-body{padding-right:8px}
+.cal-body{padding-bottom:10px}
+/* Tablet header: the trip wraps to its own row, so the weather, photo and gear buttons go back
+   to the right edge instead of sitting beside the title. */
+@media (max-width:900px){.top .trip+.now{margin-left:auto}}
+/* Chores page: each person's list is folded to one row (avatar, name, count, chevron) and opens
+   in place, like an accordion. */
+.page .fold{margin-top:12px}
+.page .fold>summary{list-style:none;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 1px 3px rgba(45,42,50,.08);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.page .fold>summary::-webkit-details-marker{display:none}
+.page .fold>summary .who{margin:0;flex:1;min-width:0}
+.page .fold>summary .fcount{color:var(--mute);font-size:13.5px;font-weight:700}
+.page .fold>summary>svg{width:18px;height:18px;flex:none;color:var(--mute);transition:transform .2s ease}
+.page .fold[open]>summary>svg{transform:rotate(90deg)}
+.page .fold[open]>summary{border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+.page .fold .fbody{padding:8px 0 4px}
+.page .fold .fbody .none{padding:6px 2px}
+.page .fold .fbonus{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#e8effd;color:#4f7fe0}
+.page .fold .fbonus svg{width:16px;height:16px}
+/* TV: the side column doesn't scroll; app.js trims it to what fits above the bottom margin. */
+@media (min-width:901px){body.tv .side{overflow:hidden}}
