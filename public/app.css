@@ -1231,7 +1231,7 @@ body.still .ffield,body.still .ffront,body.still .ffx{display:none}
 @container (max-height:46px){
   .evi{flex-direction:row;align-items:baseline;gap:6px;white-space:nowrap}
   .evi .et{display:block;flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .evi .etm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .evi .etm{flex:none}
 }
 .evb.multi{padding-right:46px}
 /* Agenda list: the person dot sits top-right as it does in the grid, not on a row of its own. */
