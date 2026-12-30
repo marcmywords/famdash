@@ -788,6 +788,9 @@
     var c = state.celebrate;
     if (c && c.shield && !c.buzzed && (root || app).querySelector('.shieldup')) { c.buzzed = true; haptic.finish(); }
     (root || app).querySelectorAll('.hero.shieldup').forEach(function (hero) {
+      // the bonus job is often further down the page: bring the card into view for its moment
+      var r = hero.getBoundingClientRect();
+      if (!root && (r.top < 0 || r.bottom > innerHeight)) hero.scrollIntoView({ block: 'center' });
       var t0 = performance.now();
       (function step() {
         var t = (performance.now() - t0) / 1000;
