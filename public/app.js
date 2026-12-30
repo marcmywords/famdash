@@ -1710,6 +1710,15 @@
   // animation frame by frame. Shows no family data.
   function fxPreview(ms) {
     app.className = '';
+    // Show the motion even where the device asks for less, since this page exists to check it.
+    try {
+      Array.prototype.forEach.call(document.styleSheets, function (sh) {
+        for (var i = sh.cssRules.length - 1; i >= 0; i--) {
+          var r = sh.cssRules[i];
+          if (r.media && /reduced-motion/.test(r.media.mediaText)) sh.deleteRule(i);
+        }
+      });
+    } catch (e) {}
     app.innerHTML = '<div style="padding:40px;max-width:420px"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
       flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n"><b>1</b> day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
     requestAnimationFrame(function () {
