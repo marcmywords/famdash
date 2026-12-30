@@ -722,7 +722,7 @@
       : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one to finish.' : k.left.length + ' people still have chores to finish.');
     var who = k.due.map(function (r) { return '<span class="fwho' + (r.ok ? ' ok' : '') + '" title="' + esc(r.p.name) + (r.ok ? ' is done' : ' has chores left') + '">' + avatar(r.p) + '</span>'; }).join('');
     return '<div class="panel hero fam' + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
-      '<div class="hero-txt"><div class="hero-n"><b class="' + (cel ? 'tick' : '') + '">' + k.count + '</b> day family streak</div><div class="hero-msg">' + msg + '</div>' +
+      '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day family streak</div><div class="hero-msg">' + msg + '</div>' +
       (who ? '<div class="fwhos">' + who + '</div>' : '') + '</div></div>' +
       weekRow('_family', k.hist, k.finished ? 'f' : 'open') +
       (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') + '</div>';
@@ -731,6 +731,15 @@
     return whose + (state.data.pausedOnTrip ? ' is paused while you\'re away.' : ' is paused today.') + ' Chores done today don\'t count either way.';
   }
   var PAUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10M15 7v10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  // The streak number. On the moment the day is finished, the old number bursts into sparks that
+  // rise away while the new one gathers out of sparks rising from below.
+  function streakNum(n, cel) {
+    if (!cel || n < 1) return '<b>' + n + '</b>';
+    var fx = '';
+    for (var i = 0; i < 8; i++) fx += '<i class="nup"></i>';
+    for (var j = 0; j < 8; j++) fx += '<i class="nform"></i>';
+    return '<b class="numfx"><span class="nold">' + (n - 1) + '</span><span class="nnew">' + n + '</span>' + fx + '</b>';
+  }
   function sparks() { return new Array(13).join('<i class="spark"></i>'); }
   var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
   function tripText(t) {
@@ -781,7 +790,7 @@
       : 'Finish ' + (k.due - k.done === 1 ? 'your last chore' : 'your ' + (k.due - k.done) + ' chores') + ' to ' + (k.count ? 'keep your streak going.' : 'start a streak.');
     var s = (state.data.streaks || {})[p.id] || {};
     return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
-      '<div class="hero-txt"><div class="hero-n"><b class="' + (cel ? 'tick' : '') + '">' + k.count + '</b> day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
+      '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
       (k.shields ? '<div class="hero-sub">' + k.shields + ' shield' + (k.shields === 1 ? '' : 's') + ': a missed day won\'t break your streak.</div>' : '') + '</div></div>' +
       weekRow(p.id, s.hist || {}, k.due === 0 ? 'none' : k.finished ? 'f' : 'open') +
       (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') +
@@ -1720,7 +1729,7 @@
       });
     } catch (e) {}
     app.innerHTML = '<div style="padding:40px;max-width:420px"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
-      flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n"><b>1</b> day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
+      flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n">' + streakNum(5, ' celebrate') + ' day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
     if (params.get('fxdbg')) app.insertAdjacentHTML('beforeend', '<style>.spark{opacity:1!important;outline:1px solid red;animation:none!important}.hero-flame{outline:1px solid blue}</style>');
     if (ms < 0) { setTimeout(function () { fxPreview(ms); }, 1800); return; } // ?fx=-1 replays it
     // Hold every animation at that moment, catching any that start a frame or two late.
