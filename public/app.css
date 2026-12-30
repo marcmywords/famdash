@@ -1120,3 +1120,5 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 @media (prefers-reduced-motion:reduce){.numfx .nold{display:none}.numfx .nnew,.numfx i{animation:none!important}.numfx i{display:none}}
 .hero.celebrate .hero-n b.numfx{animation:none}
 .hero-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the idle flicker waits until the drawn burst has landed back on the icon, so the two never stack */
+.hero.celebrate .flame.lit .fo,.hero.celebrate .flame.lit .fi{animation-delay:1.36s}
