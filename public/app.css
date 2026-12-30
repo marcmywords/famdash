@@ -1010,71 +1010,111 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
   body:not(.still):not(.tv) .hero>.hero-sub{align-self:start}
   body:not(.still):not(.tv) .hero:not(:has(>.hero-sub))>.wkrow{grid-row:1 / span 2;align-self:center}
 }
-/* The last-chore moment: no size jump. The fire itself surges for about a second: it flickers
-   fast and tall, the core flares white-hot, a soft heat glow pulses behind it, and a dozen embers
-   spiral up and out on curved paths. Then it eases back into its usual slow pulse. Everything
-   stays within the flame's own corner of the card. */
+/* The last-chore moment, v3. One continuous motion on the flame as a whole, while the idle
+   flicker keeps running inside it, so nothing restarts or snaps:
+   - 0 to 0.14s: it gathers itself, a small squash, still grey
+   - 0.14 to 0.32s: it ignites from grey to orange and shoots up tall, the core swelling with it
+   - 0.32 to 1.1s: a springy settle (overshoots that shrink each time) ending exactly at rest
+   Embers and fine flecks leave the tip at the moment it shoots up. A soft warm halo rises once
+   and fades once, with no dip. */
+@property --fl-o{syntax:'<color>';inherits:true;initial-value:#ff9b21}
+@property --fl-i{syntax:'<color>';inherits:true;initial-value:#ffcd3c}
 .hero .flame{overflow:visible}
-.hero.celebrate .hero-flame .flame{animation:none}
-.hero.celebrate .flame.lit .fo{animation:blast .14s ease-in-out 7 alternate,flup 1.5s cubic-bezier(.45,0,.2,1) 1s infinite}
-.hero.celebrate .flame.lit .fi{animation:coreblast .12s ease-in-out 8 alternate,flcore 1.5s cubic-bezier(.45,0,.2,1) 1s infinite}
-.hero.celebrate .flame.lit .fi1{animation:whitehot 1s ease-out 1}
-@keyframes blast{0%{transform:scale(1.02,1.04) skewX(-4deg)}100%{transform:scale(.97,1.1) skewX(4deg) translateY(-2%)}}
-@keyframes coreblast{0%{transform:scale(1,1.1) translateY(-4%)}100%{transform:scale(.86,1.3) translateY(-10%)}}
-@keyframes whitehot{0%,100%{fill:var(--fl-i)}20%,60%{fill:#fff6d8}}
-.hero.celebrate .hero-flame::before{content:"";position:absolute;left:50%;top:58%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,196,80,.6) 0,rgba(255,140,40,.22) 45%,rgba(255,140,40,0) 70%);animation:heat 1.2s ease-out 1;pointer-events:none;z-index:0}
-.hero.celebrate .hero-flame .flame{position:relative;z-index:1}
-@keyframes heat{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1)}35%{opacity:.7;transform:scale(.92)}55%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:scale(1.15)}}
-/* embers: they start at the flame's tip, in front of it, and rise on a curve (out, then hooking
-   back), spinning as they go, staying inside the card's padding */
-.hero.celebrate .spark{top:32%;z-index:2;width:5px;height:5px;box-shadow:0 0 4px rgba(255,170,40,.9);animation:ember 1.15s cubic-bezier(.15,.8,.35,1) 1 both;animation-delay:var(--dl,0s)}
-.hero.celebrate .spark:nth-of-type(1){--x1:-12px;--y1:-10px;--x:-8px;--y:-28px;--dl:0s}
-.hero.celebrate .spark:nth-of-type(2){--x1:13px;--y1:-9px;--x:9px;--y:-27px;--dl:.04s}
-.hero.celebrate .spark:nth-of-type(3){--x1:-20px;--y1:0px;--x:-24px;--y:-18px;--dl:.08s}
-.hero.celebrate .spark:nth-of-type(4){--x1:20px;--y1:2px;--x:24px;--y:-16px;--dl:.1s}
-.hero.celebrate .spark:nth-of-type(5){--x1:-5px;--y1:-14px;--x:4px;--y:-30px;--dl:.14s}
-.hero.celebrate .spark:nth-of-type(6){--x1:6px;--y1:-13px;--x:-5px;--y:-29px;--dl:.18s}
-.hero.celebrate .spark:nth-of-type(7){--x1:-16px;--y1:-6px;--x:-19px;--y:-24px;--dl:.22s}
-.hero.celebrate .spark:nth-of-type(8){--x1:16px;--y1:-5px;--x:20px;--y:-23px;--dl:.26s}
-.hero.celebrate .spark:nth-of-type(9){--x1:-9px;--y1:-12px;--x:-13px;--y:-28px;--dl:.32s}
-.hero.celebrate .spark:nth-of-type(10){--x1:10px;--y1:-11px;--x:14px;--y:-27px;--dl:.38s}
-.hero.celebrate .spark:nth-of-type(11){--x1:-3px;--y1:-9px;--x:-9px;--y:-24px;--dl:.46s}
-.hero.celebrate .spark:nth-of-type(12){--x1:4px;--y1:-10px;--x:10px;--y:-25px;--dl:.54s}
-@keyframes ember{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4) rotate(0)}8%{opacity:1}
-  50%{opacity:1;transform:translate(calc(-50% + var(--x1)),calc(-50% + var(--y1))) scale(1) rotate(160deg)}
-  100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(.3) rotate(320deg)}}
-.hero.celebrate .hero-flame::before{width:86px;height:86px;margin:-43px 0 0 -43px;background:radial-gradient(circle,rgba(255,196,80,.45) 0,rgba(255,150,40,.18) 42%,rgba(255,150,40,0) 68%)}
-@media (prefers-reduced-motion:reduce){.hero.celebrate .hero-flame::before,.hero.celebrate .flame *,.hero.celebrate .spark{animation:none!important}}
+.hero.celebrate .hero-flame .flame{position:relative;z-index:1;transform-origin:50% 92%;animation:ignite 1.1s linear 1 both}
+@keyframes ignite{
+  0%{transform:scale(1,1);--fl-o:#e4dfd9;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.3,0,.5,1)}
+  13%{transform:scale(1.07,.9);--fl-o:#e9d6c2;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.2,0,.1,1)}
+  30%{transform:scale(.9,1.2) translateY(-3%);--fl-o:#ff9b21;--fl-i:#fff2c4;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  47%{transform:scale(1.05,.95);--fl-i:#ffe07a;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  62%{transform:scale(.975,1.035);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  77%{transform:scale(1.012,.99);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  90%{transform:scale(.997,1.003);animation-timing-function:ease-out}
+  100%{transform:scale(1,1);--fl-o:#ff9b21;--fl-i:#ffcd3c}}
+.hero.celebrate .flame .fi1{transform-box:fill-box;transform-origin:50% 100%;animation:coreup .9s cubic-bezier(.2,.9,.3,1) 1 both}
+@keyframes coreup{0%,12%{transform:scale(.55,.4)}34%{transform:scale(1.12,1.3)}60%{transform:scale(.97,.96)}100%{transform:none}}
+.hero.celebrate .hero-flame::before{content:"";position:absolute;left:50%;top:56%;width:82px;height:82px;margin:-41px 0 0 -41px;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,170,60,.30) 0,rgba(255,150,50,.12) 45%,rgba(255,150,50,0) 70%);opacity:0;animation:halo 1.3s cubic-bezier(.25,.6,.3,1) .12s 1 both}
+@keyframes halo{0%{opacity:0;transform:scale(.6)}28%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+/* embers (the first 12 sparks) and flecks (the next 10): they leave from the tip, in front of
+   the flame, on curved paths, each with its own size, brightness and lifetime */
+.hero.celebrate .spark{top:28%;z-index:2;width:4px;height:4px;box-shadow:0 0 3px rgba(255,160,40,.8);
+  animation:ember var(--life,1s) cubic-bezier(.12,.7,.3,1) var(--dl,.28s) 1 both}
+.hero.celebrate .spark:nth-of-type(1){--x1:-11px;--y1:-10px;--x:-7px;--y:-28px;--dl:.27s}
+.hero.celebrate .spark:nth-of-type(2){--x1:12px;--y1:-9px;--x:9px;--y:-27px;--dl:.29s;width:3px;height:3px}
+.hero.celebrate .spark:nth-of-type(3){--x1:-19px;--y1:0px;--x:-24px;--y:-17px;--dl:.3s;--life:.85s}
+.hero.celebrate .spark:nth-of-type(4){--x1:19px;--y1:1px;--x:24px;--y:-15px;--dl:.31s;width:3px;height:3px;--life:.85s}
+.hero.celebrate .spark:nth-of-type(5){--x1:-4px;--y1:-14px;--x:4px;--y:-30px;--dl:.28s;--life:1.1s}
+.hero.celebrate .spark:nth-of-type(6){--x1:6px;--y1:-13px;--x:-5px;--y:-29px;--dl:.33s;width:5px;height:5px}
+.hero.celebrate .spark:nth-of-type(7){--x1:-15px;--y1:-6px;--x:-19px;--y:-24px;--dl:.36s;width:3px;height:3px}
+.hero.celebrate .spark:nth-of-type(8){--x1:15px;--y1:-5px;--x:20px;--y:-22px;--dl:.38s}
+.hero.celebrate .spark:nth-of-type(9){--x1:-8px;--y1:-12px;--x:-12px;--y:-28px;--dl:.42s;--life:.9s}
+.hero.celebrate .spark:nth-of-type(10){--x1:9px;--y1:-11px;--x:13px;--y:-27px;--dl:.46s;width:3px;height:3px}
+.hero.celebrate .spark:nth-of-type(11){--x1:-3px;--y1:-9px;--x:-8px;--y:-24px;--dl:.52s;--life:.8s}
+.hero.celebrate .spark:nth-of-type(12){--x1:4px;--y1:-10px;--x:10px;--y:-25px;--dl:.58s;width:3px;height:3px;--life:.8s}
+.hero.celebrate .spark:nth-of-type(n+13){width:1.6px;height:1.6px;background:#fff3b8;box-shadow:0 0 2px rgba(255,200,80,.9);animation-name:fleck}
+.hero.celebrate .spark:nth-of-type(13){--x:-14px;--y:-31px;--dl:.27s;--life:.6s}
+.hero.celebrate .spark:nth-of-type(14){--x:11px;--y:-33px;--dl:.29s;--life:.7s;width:2.2px;height:2.2px}
+.hero.celebrate .spark:nth-of-type(15){--x:-26px;--y:-20px;--dl:.3s;--life:.55s}
+.hero.celebrate .spark:nth-of-type(16){--x:27px;--y:-21px;--dl:.31s;--life:.65s}
+.hero.celebrate .spark:nth-of-type(17){--x:-4px;--y:-35px;--dl:.33s;--life:.75s;width:1.2px;height:1.2px}
+.hero.celebrate .spark:nth-of-type(18){--x:5px;--y:-34px;--dl:.35s;--life:.6s}
+.hero.celebrate .spark:nth-of-type(19){--x:-20px;--y:-28px;--dl:.39s;--life:.7s;width:2.2px;height:2.2px}
+.hero.celebrate .spark:nth-of-type(20){--x:21px;--y:-29px;--dl:.42s;--life:.55s;width:1.2px;height:1.2px}
+.hero.celebrate .spark:nth-of-type(21){--x:-9px;--y:-33px;--dl:.47s;--life:.65s}
+.hero.celebrate .spark:nth-of-type(22){--x:14px;--y:-30px;--dl:.53s;--life:.6s;width:1.2px;height:1.2px}
+@keyframes ember{0%{opacity:0;transform:translate(-50%,-50%) scale(1.3) rotate(0)}8%{opacity:1}
+  50%{opacity:1;transform:translate(calc(-50% + var(--x1)),calc(-50% + var(--y1))) scale(1) rotate(150deg)}
+  100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(.25) rotate(300deg)}}
+@keyframes fleck{0%{opacity:0;transform:translate(-50%,-50%)}10%{opacity:1}70%{opacity:.8}
+  100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+@media (prefers-reduced-motion:reduce){.hero.celebrate .hero-flame::before,.hero.celebrate .flame,.hero.celebrate .flame *,.hero.celebrate .spark{animation:none!important}}
 /* streak number change: the old number breaks apart into sparks rising off it (0 to 0.4s), and the
    new one gathers from sparks rising up from below into its shape (0.3 to 0.8s), landing with the
    heavy haptic */
 .hero-n b.numfx{position:relative;display:inline-block}
 .numfx .nold{position:absolute;left:0;top:0;animation:numgone .42s cubic-bezier(.4,0,.6,1) both}
-.numfx .nnew{display:inline-block;animation:numform .55s cubic-bezier(.2,.9,.3,1) .28s both}
+.numfx .nnew{display:inline-block;animation:numform .6s cubic-bezier(.2,.9,.3,1) .22s both}
 @keyframes numgone{0%{opacity:1;filter:none;transform:none}35%{opacity:.9;filter:blur(.5px);transform:translateY(-2px) scale(1.06)}100%{opacity:0;filter:blur(6px);transform:translateY(-14px) scale(1.18,1.3)}}
 @keyframes numform{0%{opacity:0;filter:blur(7px);transform:translateY(12px) scale(.85,1.25)}55%{opacity:1;filter:blur(1px);transform:translateY(-2px) scale(1.04,.97)}100%{opacity:1;filter:none;transform:none}}
-.numfx i{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#ffb020;box-shadow:0 0 4px rgba(255,170,40,.9);opacity:0;pointer-events:none}
-.numfx i:nth-of-type(odd){background:#ffd54a}
-.numfx .nup{animation:numup .6s cubic-bezier(.15,.8,.35,1) both}
-.numfx .nform{animation:numin .5s cubic-bezier(.5,0,.6,1) both}
+.numfx i{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#ffb020;box-shadow:0 0 2px rgba(255,160,40,.8);opacity:0;pointer-events:none}
+.numfx i:nth-of-type(3n){width:2px;height:2px;background:#ffd54a}
+.numfx i:nth-of-type(4n){width:1.5px;height:1.5px;background:#fff1b0;box-shadow:0 0 2px rgba(255,210,90,.9)}
+.numfx .nup{animation:numup var(--life,.6s) cubic-bezier(.15,.8,.35,1) both}
+.numfx .nform{animation:numin var(--life,.5s) cubic-bezier(.5,0,.6,1) both}
+.numfx .nfk{animation:numfleck var(--life,.5s) cubic-bezier(.2,.7,.4,1) both}
 .numfx .nup:nth-of-type(1){--sx:-10px;--sy:-6px;--ex:-14px;--ey:-26px;animation-delay:.02s}
-.numfx .nup:nth-of-type(2){--sx:6px;--sy:-10px;--ex:10px;--ey:-30px;animation-delay:.05s}
+.numfx .nup:nth-of-type(2){--sx:6px;--sy:-10px;--ex:10px;--ey:-30px;animation-delay:.05s;--life:.7s}
 .numfx .nup:nth-of-type(3){--sx:-3px;--sy:4px;--ex:-6px;--ey:-22px;animation-delay:.08s}
-.numfx .nup:nth-of-type(4){--sx:9px;--sy:2px;--ex:16px;--ey:-24px;animation-delay:.1s}
+.numfx .nup:nth-of-type(4){--sx:9px;--sy:2px;--ex:16px;--ey:-24px;animation-delay:.1s;--life:.5s}
 .numfx .nup:nth-of-type(5){--sx:-7px;--sy:10px;--ex:-11px;--ey:-18px;animation-delay:.13s}
-.numfx .nup:nth-of-type(6){--sx:2px;--sy:-14px;--ex:3px;--ey:-32px;animation-delay:.15s}
-.numfx .nup:nth-of-type(7){--sx:-12px;--sy:0px;--ex:-20px;--ey:-20px;animation-delay:.18s}
+.numfx .nup:nth-of-type(6){--sx:2px;--sy:-14px;--ex:3px;--ey:-32px;animation-delay:.15s;--life:.75s}
+.numfx .nup:nth-of-type(7){--sx:-12px;--sy:0px;--ex:-20px;--ey:-20px;animation-delay:.18s;--life:.55s}
 .numfx .nup:nth-of-type(8){--sx:12px;--sy:8px;--ex:20px;--ey:-16px;animation-delay:.2s}
-@keyframes numup{0%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(1.3)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--ex)),calc(-50% + var(--ey))) scale(.3)}}
+@keyframes numup{0%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(1.2)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--ex)),calc(-50% + var(--ey))) scale(.3)}}
 .numfx .nform:nth-of-type(9){--fx:-14px;--fy:22px;--tx:-6px;--ty:-6px;animation-delay:.22s}
-.numfx .nform:nth-of-type(10){--fx:12px;--fy:24px;--tx:5px;--ty:-10px;animation-delay:.25s}
+.numfx .nform:nth-of-type(10){--fx:12px;--fy:24px;--tx:5px;--ty:-10px;animation-delay:.25s;--life:.55s}
 .numfx .nform:nth-of-type(11){--fx:-6px;--fy:28px;--tx:-2px;--ty:4px;animation-delay:.28s}
-.numfx .nform:nth-of-type(12){--fx:16px;--fy:18px;--tx:7px;--ty:6px;animation-delay:.3s}
+.numfx .nform:nth-of-type(12){--fx:16px;--fy:18px;--tx:7px;--ty:6px;animation-delay:.3s;--life:.45s}
 .numfx .nform:nth-of-type(13){--fx:-18px;--fy:16px;--tx:-8px;--ty:10px;animation-delay:.32s}
-.numfx .nform:nth-of-type(14){--fx:4px;--fy:30px;--tx:1px;--ty:-12px;animation-delay:.34s}
+.numfx .nform:nth-of-type(14){--fx:4px;--fy:30px;--tx:1px;--ty:-12px;animation-delay:.34s;--life:.55s}
 .numfx .nform:nth-of-type(15){--fx:-10px;--fy:26px;--tx:-4px;--ty:12px;animation-delay:.36s}
-.numfx .nform:nth-of-type(16){--fx:10px;--fy:20px;--tx:4px;--ty:0px;animation-delay:.38s}
+.numfx .nform:nth-of-type(16){--fx:10px;--fy:20px;--tx:4px;--ty:0px;animation-delay:.38s;--life:.45s}
 @keyframes numin{0%{opacity:0;transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) scale(.6)}25%{opacity:1}85%{opacity:1;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.1)}100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.4)}}
+/* fine flecks: tiny, bright and short-lived, scattered through both halves */
+.numfx .nfk{width:1.4px!important;height:1.4px!important;background:#fff4c2!important;box-shadow:0 0 2px rgba(255,200,80,.95)!important}
+.numfx .nfk:nth-of-type(17){--sx:-8px;--sy:-2px;--ex:-15px;--ey:-30px;animation-delay:.03s;--life:.4s}
+.numfx .nfk:nth-of-type(18){--sx:4px;--sy:-8px;--ex:9px;--ey:-34px;animation-delay:.06s;--life:.5s}
+.numfx .nfk:nth-of-type(19){--sx:-1px;--sy:6px;--ex:-4px;--ey:-27px;animation-delay:.1s;--life:.35s}
+.numfx .nfk:nth-of-type(20){--sx:10px;--sy:-1px;--ex:19px;--ey:-28px;animation-delay:.12s;--life:.45s}
+.numfx .nfk:nth-of-type(21){--sx:-12px;--sy:6px;--ex:-21px;--ey:-14px;animation-delay:.15s;--life:.4s}
+.numfx .nfk:nth-of-type(22){--sx:7px;--sy:4px;--ex:13px;--ey:-20px;animation-delay:.18s;--life:.55s}
+.numfx .nfk:nth-of-type(23){--sx:-5px;--sy:22px;--ex:-3px;--ey:-4px;animation-delay:.3s;--life:.4s}
+.numfx .nfk:nth-of-type(24){--sx:8px;--sy:24px;--ex:4px;--ey:2px;animation-delay:.33s;--life:.35s}
+.numfx .nfk:nth-of-type(25){--sx:-13px;--sy:18px;--ex:-7px;--ey:-8px;animation-delay:.36s;--life:.45s}
+.numfx .nfk:nth-of-type(26){--sx:14px;--sy:16px;--ex:8px;--ey:-4px;animation-delay:.4s;--life:.4s}
+.numfx .nfk:nth-of-type(27){--sx:0px;--sy:28px;--ex:1px;--ey:6px;animation-delay:.42s;--life:.35s}
+.numfx .nfk:nth-of-type(28){--sx:-9px;--sy:-4px;--ex:-12px;--ey:-24px;animation-delay:.46s;--life:.4s}
+@keyframes numfleck{0%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy)))}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--ex)),calc(-50% + var(--ey)))}}
 @media (prefers-reduced-motion:reduce){.numfx .nold{display:none}.numfx .nnew,.numfx i{animation:none!important}.numfx i{display:none}}
 .hero.celebrate .hero-n b.numfx{animation:none}
+.hero-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

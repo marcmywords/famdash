@@ -556,7 +556,7 @@
       check: function () { play([[0, 1]], 14); },
       // the last chore of the day: three quick build-up taps, then a heavy burst timed with
       // the flame's swell (it peaks about halfway through its 0.9s pop), then an echo
-      finish: function () { play([[0, 1], [90, 1], [180, 1], [430, 3], [640, 2]], [14, 76, 14, 76, 18, 232, 70, 140, 40]); }
+      finish: function () { play([[0, 1], [140, 1], [310, 3], [520, 1]], [12, 128, 14, 156, 70, 140, 22]); }
     };
   })();
 
@@ -716,10 +716,11 @@
     if (!d.chores.some(function (c) { return c.freq !== 'bonus'; })) return '';
     var k = familyStreak();
     var cel = state.celebrate && state.celebrate.pid === '_family' ? ' celebrate' : '';
-    var msg = k.paused ? pausedMsg('The family streak')
-      : !k.due.length ? (k.count ? 'No chores today. The family streak is safe.' : 'No chores today.')
-      : k.finished ? 'Everyone is done. The family streak keeps going!'
-      : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one to finish.' : k.left.length + ' people still have chores to finish.');
+    // One short line in every state, so the card keeps its height when the day is finished.
+    var msg = k.paused ? pausedShort()
+      : !k.due.length ? 'No chores today'
+      : k.finished ? 'Everyone\'s done today'
+      : (k.left.length === 1 ? esc(k.left[0].p.name) + ' is the last one left' : k.left.length + ' people still have chores');
     var who = k.due.map(function (r) { return '<span class="fwho' + (r.ok ? ' ok' : '') + '" title="' + esc(r.p.name) + (r.ok ? ' is done' : ' has chores left') + '">' + avatar(r.p) + '</span>'; }).join('');
     return '<div class="panel hero fam' + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
       '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day family streak</div><div class="hero-msg">' + msg + '</div>' +
@@ -727,6 +728,7 @@
       weekRow('_family', k.hist, k.finished ? 'f' : 'open') +
       (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') + '</div>';
   }
+  function pausedShort() { return state.data.pausedOnTrip ? 'Paused while you\'re away' : 'Paused today'; }
   function pausedMsg(whose) {
     return whose + (state.data.pausedOnTrip ? ' is paused while you\'re away.' : ' is paused today.') + ' Chores done today don\'t count either way.';
   }
@@ -738,9 +740,10 @@
     var fx = '';
     for (var i = 0; i < 8; i++) fx += '<i class="nup"></i>';
     for (var j = 0; j < 8; j++) fx += '<i class="nform"></i>';
+    for (var m = 0; m < 12; m++) fx += '<i class="nfk"></i>';
     return '<b class="numfx"><span class="nold">' + (n - 1) + '</span><span class="nnew">' + n + '</span>' + fx + '</b>';
   }
-  function sparks() { return new Array(13).join('<i class="spark"></i>'); }
+  function sparks() { return new Array(23).join('<i class="spark"></i>'); }
   var SUITCASE = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M192,48H168V24A24,24,0,0,0,144,0H112A24,24,0,0,0,88,24V48H64A16,16,0,0,0,48,64V208a16,16,0,0,0,16,16H80v16a8,8,0,0,0,16,0V224h64v16a8,8,0,0,0,16,0V224h16a16,16,0,0,0,16-16V64A16,16,0,0,0,192,48ZM96,192a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Zm40,0a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0ZM152,48H104V24a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8Zm24,144a8,8,0,0,1-16,0V80a8,8,0,0,1,16,0Z"/></svg>'; // Phosphor suitcase-rolling-fill, MIT
   function tripText(t) {
     if (!t) return '';
@@ -784,10 +787,11 @@
   function streakHero(p) {
     var k = streakOf(p.id);
     var cel = state.celebrate && state.celebrate.pid === p.id ? ' celebrate' : '';
-    var msg = k.paused ? pausedMsg('Your streak')
-      : k.due === 0 ? (k.count ? 'No chores today. Your streak is safe.' : 'No chores today.')
+    var left = k.due - k.done;
+    var msg = k.paused ? pausedShort()
+      : k.due === 0 ? 'No chores today'
       : k.finished ? 'All done today. Nice work!'
-      : 'Finish ' + (k.due - k.done === 1 ? 'your last chore' : 'your ' + (k.due - k.done) + ' chores') + ' to ' + (k.count ? 'keep your streak going.' : 'start a streak.');
+      : (left === 1 ? '1 chore left today' : left + ' chores left today');
     var s = (state.data.streaks || {})[p.id] || {};
     return '<div class="panel hero pc-' + esc(p.color) + (k.lit ? ' on' : '') + cel + '"><div class="hero-top"><div class="hero-flame">' + flameSvg(54, k.lit) + sparks() + '</div>' +
       '<div class="hero-txt"><div class="hero-n">' + streakNum(k.count, cel) + ' day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
