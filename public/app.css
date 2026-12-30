@@ -1254,3 +1254,13 @@ body.still.full .top .trip{min-width:0}
 body.still.portrait:not(.full) .cwho .ccount{display:none}
 /* One-line events: when the title doesn't fit beside the time, the title gets the whole line. */
 .evb.notime .evi .etm{display:none}
+/* Frame calendar (still mode): the event list items aren't positioned, so their person dots
+   were placed against the page and piled up in the frame's top-right corner. They now sit in
+   each event's own corner, and a person's own view leaves them out since every event is theirs. */
+.sday .evb{position:relative}
+.sday .evb .dots{top:4px;right:4px}
+.sday .evb .dot{width:16px;height:16px;font-size:9px}
+.sday .evb:has(.dot){padding-right:24px}
+.sday .evb:has(.dot+.dot){padding-right:40px}
+.person-view .sday .evb .dots{display:none}
+.person-view .sday .evb:has(.dot){padding-right:9px}
