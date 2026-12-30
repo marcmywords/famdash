@@ -1732,7 +1732,7 @@
         }
       });
     } catch (e) {}
-    app.innerHTML = '<div style="padding:40px;max-width:420px"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
+    app.innerHTML = '<div style="padding:40px;max-width:420px;zoom:' + (Number(params.get('fxz')) || 1) + '"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
       flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n">' + streakNum(5, ' celebrate') + ' day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
     if (params.get('fxdbg')) app.insertAdjacentHTML('beforeend', '<style>.spark{opacity:1!important;outline:1px solid red;animation:none!important}.hero-flame{outline:1px solid blue}</style>');
     if (ms < 0) { setTimeout(function () { fxPreview(ms); }, 1800); return; } // ?fx=-1 replays it
