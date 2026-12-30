@@ -779,8 +779,8 @@
   var SHD = (function () {
     var seed = 77031, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
     var out = [];
-    for (var i = 0; i < 18; i++) {
-      var glint = i >= 10, n = glint ? 8 : 10, j = glint ? i - 10 : i;
+    for (var i = 0; i < 14; i++) {
+      var glint = i >= 8, n = glint ? 6 : 8, j = glint ? i - 8 : i;
       var a = (j + (glint ? 0.5 : 0) + (rnd() - 0.5) * 0.7) / n * Math.PI * 2 - Math.PI / 2;
       var c = Math.cos(a), s = Math.sin(a), k = 7 + rnd() * 3;
       var r0 = 20 + rnd() * 4, reach = r0 + (glint ? 26 : 18) + rnd() * (glint ? 22 : 16);
@@ -790,7 +790,7 @@
       if (s < 0) reach = Math.min(reach, 32 / -s);
       var dist = Math.max(4, reach - r0);
       out.push({ r0: r0, c: c, s: s, v: dist * k, k: k, lift: 30 + rnd() * 70,
-        dl: 0.2 + rnd() * 0.05, life: (glint ? 0.42 : 0.55) + rnd() * 0.3,
+        dl: 0.2 + rnd() * 0.05, life: (glint ? 0.3 : 0.36) + rnd() * 0.18,
         rot: rnd() * 60, spin: (rnd() < 0.5 ? -1 : 1) * (300 + rnd() * 500), sz: glint ? 0 : 4 + rnd() * 3 });
     }
     return out;
