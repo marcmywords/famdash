@@ -953,7 +953,8 @@
     return '<div class="trip' + (t.phase === 'pack' ? ' pack' : '') + (t.phase === 'during' ? ' during' : '') + '">' + SUITCASE + '<span><b>' + esc(tripText(t)) + '</b>' +
       (t.phase === 'pack' ? '<small>' + esc(packText(t)) + '</small>' : '') + '</span></div>';
   }
-  var SHIELD = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z"/></svg>'; // Phosphor shield-fill, MIT
+  // Two tones like the flame: the shield, and a lighter inner shield sitting low in it like the flame's core.
+  var SHIELD = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z"/><path class="shi" fill="#fff" fill-opacity=".42" transform="translate(128 156) scale(.56) translate(-128 -140)" d="M224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Z"/></svg>'; // Phosphor shield-fill, MIT
   var CROWN = '<svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z"/></svg>'; // Phosphor crown-simple-fill, MIT
   function shieldsHtml(n, big, fresh) {
     n = Math.min(n || 0, (state.data && state.data.maxShields) || 3); // never more than the cap
