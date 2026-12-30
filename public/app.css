@@ -1005,3 +1005,8 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
   body:not(.still):not(.tv) .hero .hero-n{font-size:19px}
   body:not(.still):not(.tv) .hero .hero-n b{font-size:38px}
 }
+@media (min-width:600px) and (max-width:900px){
+  body:not(.still):not(.tv) .hero>.wkrow{align-self:end}
+  body:not(.still):not(.tv) .hero>.hero-sub{align-self:start}
+  body:not(.still):not(.tv) .hero:not(:has(>.hero-sub))>.wkrow{grid-row:1 / span 2;align-self:center}
+}
