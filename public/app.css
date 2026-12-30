@@ -1242,3 +1242,6 @@ body.still .ffield,body.still .ffront,body.still .ffx{display:none}
 body.still.full.portrait .top .trip small{display:none}
 body.still.full .top .now{flex:none}
 body.still.full .top .trip{min-width:0}
+/* Settings: the calendar and frame name fields show as normal white fields, so they line up
+   with the address field under them rather than sitting 8px to the left. */
+.set .calhead input.fname{margin-left:0}
