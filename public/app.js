@@ -176,7 +176,7 @@
   // How many day columns fit at a readable width beside the chores panel (desktop layout).
   var MIN_DAY = 180;
   function weekCols() {
-    if (STILL && window.innerHeight > window.innerWidth) return 7;
+    if (STILL && (window.innerHeight > window.innerWidth || !stillFull())) return 7;
     var calW = window.innerWidth - 44 - 300 - 16 - 52;
     return Math.max(3, Math.min(7, Math.floor(calW / (STILL ? 150 : MIN_DAY))));
   }
@@ -323,7 +323,10 @@
 
     app.className = '';
     if (STILL) {
-      document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
+      // The photo view stacks the same way on a frame hung either way (photo, week, then chores,
+      // trip and weather in a row), so a landscape frame uses the portrait layout too.
+      document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth || !stillFull());
+      document.body.classList.toggle('wide', window.innerHeight <= window.innerWidth);
       document.body.classList.toggle('full', stillFull());
       document.body.classList.toggle('solo', !!person(state.person));
     }

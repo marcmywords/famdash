@@ -1271,3 +1271,6 @@ body.still.portrait:not(.full) .cwho .ccount{display:none}
 .page .fold .fbonus svg{width:16px;height:16px}
 /* TV: the side column doesn't scroll; app.js trims it to what fits above the bottom margin. */
 @media (min-width:901px){body.tv .side{overflow:hidden}}
+/* Landscape frame, photo view: laid out like portrait; the wider row gives the trip and weather
+   column a little more room. */
+body.still.portrait.wide .side>.still-left{flex:0 0 300px}
