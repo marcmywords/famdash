@@ -370,7 +370,8 @@
   function fitStillSide() {
     var side = app.querySelector('.side'), box = side && side.querySelector('.hrs');
     if (!box || document.body.classList.contains('portrait')) return;
-    if (side.scrollHeight > side.clientHeight + 1) box.remove();
+    var last = side.lastElementChild;
+    if (side.scrollHeight > side.clientHeight + 1 || (last && last.getBoundingClientRect().bottom > window.innerHeight - 4)) box.remove();
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
   // the e-ink frames or the screensaver, which need the settled frame.
