@@ -1023,14 +1023,14 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .hero.celebrate .hero-flame .flame{position:relative;z-index:1;transform-origin:50% 92%;animation:ignite 1.1s linear 1 both}
 @keyframes ignite{
   0%{transform:scale(1,1);--fl-o:#e4dfd9;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.3,0,.5,1)}
-  13%{transform:scale(1.07,.9);--fl-o:#e9d6c2;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.2,0,.1,1)}
-  30%{transform:scale(.95,1.06);--fl-o:#ff9b21;--fl-i:#fff2c4;animation-timing-function:cubic-bezier(.45,0,.55,1)}
-  47%{transform:scale(1.04,.95);--fl-i:#ffe07a;animation-timing-function:cubic-bezier(.45,0,.55,1)}
-  62%{transform:scale(.975,1.035);animation-timing-function:cubic-bezier(.45,0,.55,1)}
-  77%{transform:scale(1.012,.99);animation-timing-function:cubic-bezier(.45,0,.55,1)}
-  90%{transform:scale(.997,1.003);animation-timing-function:ease-out}
+  13%{transform:scale(1.02,.97);--fl-o:#e9d6c2;--fl-i:#f3efea;animation-timing-function:cubic-bezier(.2,0,.1,1)}
+  30%{transform:scale(1,1.01);--fl-o:#ff9b21;--fl-i:#fff2c4;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  47%{transform:scale(1,1);--fl-i:#ffe07a;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  62%{transform:scale(1,1);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  77%{transform:scale(1,1);animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  90%{transform:scale(1,1);animation-timing-function:ease-out}
   100%{transform:scale(1,1);--fl-o:#ff9b21;--fl-i:#ffcd3c}}
-.hero.celebrate .flame .fi1{transform-box:fill-box;transform-origin:50% 100%;animation:coreup .9s cubic-bezier(.2,.9,.3,1) 1 both}
+.hero.celebrate .flame .fi1{animation:none}
 @keyframes coreup{0%,12%{transform:scale(.55,.4)}34%{transform:scale(1.12,1.3)}60%{transform:scale(.97,.96)}100%{transform:none}}
 .hero.celebrate .hero-flame::before{content:"";position:absolute;left:50%;top:56%;width:82px;height:82px;margin:-41px 0 0 -41px;border-radius:50%;z-index:0;pointer-events:none;
   background:radial-gradient(circle,rgba(255,170,60,.30) 0,rgba(255,150,50,.12) 45%,rgba(255,150,50,0) 70%);opacity:0;animation:halo 1.3s cubic-bezier(.25,.6,.3,1) .12s 1 both}
