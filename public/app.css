@@ -167,7 +167,7 @@ body.tv .evb{font-size:15px}
 body.eink *{box-shadow:none!important;transition:none!important;animation:none!important}
 body.eink .cal,body.eink .panel,body.eink .aday{border:2px solid #000}
 
-.page code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.page code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13px;word-break:normal;overflow-wrap:anywhere}
 .page .panel p{line-height:1.55;margin:10px 0}
 
 /* photo mode */
@@ -402,7 +402,7 @@ label.check input{width:20px;height:20px}
 .calhead .fname{font-weight:800;font-size:17px;background:transparent;border-color:transparent;padding:6px 8px;margin-left:-8px}
 .calhead .fname:focus{background:#fff;border-color:var(--line)}
 .calcard select{background-color:#fff}
-.sec code{font-size:12px;word-break:break-all;background:var(--soft);padding:1px 5px;border-radius:6px}
+.sec code{font-size:12px;word-break:normal;overflow-wrap:anywhere;background:var(--soft);padding:1px 5px;border-radius:6px}
 
 /* softer cards on the colour background */
 .cal,.panel,.who-card,.who-circle:not(.on){box-shadow:0 1px 2px rgba(45,42,50,.04),0 10px 28px rgba(45,42,50,.07)}
