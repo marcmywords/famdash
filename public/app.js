@@ -1721,9 +1721,11 @@
     } catch (e) {}
     app.innerHTML = '<div style="padding:40px;max-width:420px"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
       flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n"><b>1</b> day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
-    requestAnimationFrame(function () {
+    // Hold every animation at that moment, catching any that start a frame or two late.
+    var n = 0, hold = setInterval(function () {
       (document.getAnimations ? document.getAnimations() : []).forEach(function (a) { a.pause(); a.currentTime = ms; });
-    });
+      if (++n > 40) clearInterval(hold);
+    }, 16);
   }
 
   /* ---------- start ---------- */
