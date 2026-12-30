@@ -1010,3 +1010,11 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
   body:not(.still):not(.tv) .hero>.hero-sub{align-self:start}
   body:not(.still):not(.tv) .hero:not(:has(>.hero-sub))>.wkrow{grid-row:1 / span 2;align-self:center}
 }
+/* The last-chore moment: the flame swells harder and a warm ring of light bursts out behind it,
+   peaking with the heavy haptic about halfway through. */
+.hero.celebrate .hero-flame::before{content:"";position:absolute;left:50%;top:55%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,190,70,.55) 0,rgba(255,150,40,.25) 45%,rgba(255,150,40,0) 70%);animation:glowburst 1.1s ease-out 1;pointer-events:none;z-index:0}
+.hero.celebrate .hero-flame .flame{position:relative;z-index:1;animation:popbig 1s cubic-bezier(.2,1.6,.4,1) 1}
+@keyframes popbig{0%{transform:scale(.6)}30%{transform:scale(.9)}50%{transform:scale(1.5) translateY(-6%);filter:drop-shadow(0 0 16px #ffb347)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes glowburst{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.4);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hero.celebrate .hero-flame::before,.hero.celebrate .hero-flame .flame{animation:none!important}}

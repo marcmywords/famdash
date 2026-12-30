@@ -513,7 +513,8 @@
       if (nowDone && date === state.data.today && !wasFinished && streakOf(by).finished) {
         state.celebrate = { pid: person(state.person) ? by : (!famWas && familyStreak().finished ? '_family' : by) };
         setTimeout(function () { state.celebrate = null; }, 2200);
-      }
+        haptic.finish();
+      } else if (nowDone) haptic.check();
       renderDashboard();
       setTimeout(function () { state.justChecked = null; }, 800);
       if (DEMO) return;
@@ -526,6 +527,39 @@
         .catch(function (err) { alert('That didn\'t save: ' + err.message); load(); });
     }
   });
+
+  // Haptics. Android uses the Vibration API. iPhone Safari has no such API, but since iOS 18
+  // flipping a switch-style checkbox gives a light tap, so a hidden one is flipped for each beat.
+  var haptic = (function () {
+    var lbl = null;
+    function iosTap() {
+      if (!lbl) {
+        lbl = document.createElement('label');
+        lbl.setAttribute('aria-hidden', 'true');
+        lbl.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';
+        lbl.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+        document.body.appendChild(lbl);
+      }
+      lbl.click();
+    }
+    var canVibrate = typeof navigator.vibrate === 'function';
+    // beats: [ms from now, strength 1-3]; vib: the matching Android pattern
+    function play(beats, vib) {
+      if (canVibrate) { try { navigator.vibrate(vib); } catch (e) {} return; }
+      beats.forEach(function (b) {
+        for (var i = 0; i < b[1]; i++) {
+          if (b[0] + i * 28 === 0) iosTap(); else setTimeout(iosTap, b[0] + i * 28);
+        }
+      });
+    }
+    return {
+      // a single crisp tick when a chore is checked
+      check: function () { play([[0, 1]], 14); },
+      // the last chore of the day: three quick build-up taps, then a heavy burst timed with
+      // the flame's swell (it peaks about halfway through its 0.9s pop), then an echo
+      finish: function () { play([[0, 1], [90, 1], [180, 1], [430, 3], [640, 2]], [14, 76, 14, 76, 18, 232, 70, 140, 40]); }
+    };
+  })();
 
   // A sideways swipe on the week moves it along when not every day fits.
   var swipe = null;
