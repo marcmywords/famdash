@@ -642,17 +642,14 @@
   var FL_TIMES = '0;0.08;0.19;0.31;0.43;0.55;0.68;0.81;0.92;1';
   function flameSvg(size, lit, cel) {
     var morph = function (seq) { return cel ? '<animate class="flm" attributeName="d" begin="indefinite" dur="1.3s" fill="remove" calcMode="spline" values="' + seq + '" keyTimes="' + FL_TIMES + '" keySplines="' + FL_SPLINES + '"/>' : ''; };
-    // a wisp: a tongue's tip that has broken off, drifting up and burning out
-    var wisp = function (x, y, tx, ty, sc, dur) {
-      return '<path class="fo1 flk" d="M0.4 -4C1.4 -2.2 2 -.8 1.8 .6C1.6 2 .8 2.8 0 2.8C-1.2 2.8 -2 1.8 -1.8 .4C-1.6 -1.2 -.6 -2.4 .4 -4Z" opacity="0" transform="translate(' + x + ' ' + y + ')">' +
-        '<animateTransform class="flm" attributeName="transform" type="translate" begin="indefinite" dur="' + dur + 's" fill="freeze" calcMode="spline" keySplines=".15 .5 .35 1" keyTimes="0;1" values="' + x + ' ' + y + ';' + tx + ' ' + ty + '" additive="replace"/>' +
-        '<animate class="flm" attributeName="opacity" begin="indefinite" dur="' + dur + 's" fill="freeze" values="0;1;.9;0" keyTimes="0;.08;.55;1"/>' +
-        '<animateTransform class="flm" attributeName="transform" type="scale" begin="indefinite" dur="' + dur + 's" fill="freeze" calcMode="spline" keySplines=".3 0 .6 1" keyTimes="0;1" values="' + sc + ';' + (sc * 0.3).toFixed(2) + '" additive="sum"/></path>';
+    // a wisp: a tongue's tip that has broken off, drifting up and burning out (moved by CSS)
+    var wisp = function (x, y, tx, ty, sc, dur, at) {
+      return '<path class="fo1 flk" style="--x0:' + x + ';--y0:' + y + ';--x1:' + tx + ';--y1:' + ty + ';--s:' + sc + ';--d:' + dur + 's;--dl:' + at + 's" d="M0.4 -4C1.4 -2.2 2 -.8 1.8 .6C1.6 2 .8 2.8 0 2.8C-1.2 2.8 -2 1.8 -1.8 .4C-1.6 -1.2 -.6 -2.4 .4 -4Z"/>';
     };
     return '<svg class="flame' + (lit ? ' lit' : '') + '" viewBox="0 0 32 36" width="' + size + '" height="' + Math.round(size * 1.125) + '" aria-hidden="true">' +
       '<g class="fo"><path class="fo1" stroke-linejoin="round" stroke-width="2.4" d="' + FL_OUTER + '">' + morph(FL_OUTER_SEQ) + '</path>' +
       '<g class="fi"><path class="fi1" d="' + FL_CORE + '">' + morph(FL_CORE_SEQ) + '</path></g></g>' +
-      (cel ? '<g class="flks" data-at="0.6">' + wisp(17.4, -3.4, 21, -5.6, .55, .5) + '</g><g class="flks" data-at="0.7">' + wisp(27.6, 2.4, 30.4, -3.4, .8, .6) + '</g><g class="flks" data-at="0.86">' + wisp(4.6, 2.2, 1.4, -3, .75, .6) + '</g>' : '') +
+      (cel ? wisp(17.4, -3.4, 21, -5.6, .55, .5, .6) + wisp(27.6, 2.4, 30.4, -3.4, .8, .6, .7) + wisp(4.6, 2.2, 1.4, -3, .75, .6, .86) : '') +
       (lit ? '<g class="fsps"><circle class="fsp s1" cx="11.5" cy="13" r="1.7"/><circle class="fsp s2" cx="20.5" cy="11" r="1.4"/><circle class="fsp s3" cx="16" cy="7" r="1.2"/><circle class="fsp s4" cx="13.5" cy="9" r="1"/></g>' : '') + '</svg>';
   }
   // Starts the drawn burst on a freshly rendered celebrating flame: the outline 0.12s in, as the
@@ -660,10 +657,6 @@
   function startFlameBurst(root) {
     (root || app).querySelectorAll('.hero.celebrate svg.flame').forEach(function (svg) {
       svg.querySelectorAll('.fo1 > .flm, .fi1 > .flm').forEach(function (a) { try { a.beginElementAt(0.06); } catch (e) {} });
-      svg.querySelectorAll('.flks').forEach(function (g) {
-        var at = Number(g.getAttribute('data-at')) || 0.3;
-        g.querySelectorAll('.flm').forEach(function (a) { try { a.beginElementAt(at); } catch (e) {} });
-      });
     });
   }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ck" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';

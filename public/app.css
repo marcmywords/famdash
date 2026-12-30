@@ -1122,3 +1122,11 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .hero-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the idle flicker waits until the drawn burst has landed back on the icon, so the two never stack */
 .hero.celebrate .flame.lit .fo,.hero.celebrate .flame.lit .fi{animation-delay:1.36s}
+/* the wisps: tongue tips that break off at the burst's height, drift up and burn out */
+.flame .flk{opacity:0;transform-box:view-box;transform-origin:0 0}
+.hero.celebrate .flame .flk{animation:wisp var(--d,.6s) cubic-bezier(.15,.5,.35,1) var(--dl,.7s) 1 both}
+@keyframes wisp{
+  0%{opacity:0;transform:translate(calc(var(--x0)*1px),calc(var(--y0)*1px)) scale(var(--s))}
+  8%{opacity:1}55%{opacity:.9}
+  100%{opacity:0;transform:translate(calc(var(--x1)*1px),calc(var(--y1)*1px)) scale(calc(var(--s)*.3))}}
+@media (prefers-reduced-motion:reduce){.hero.celebrate .flame .flk{animation:none!important}}
