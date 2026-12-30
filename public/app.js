@@ -349,12 +349,14 @@
     if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillSide(); fitStillWeek(); }
     else { markStuck(); fitEventTitles(); if (TV) fitTvSide(); startFlameBurst(); startShieldBurst(); }
   }
-  // The TV can't be scrolled, so the side column is trimmed to what fits: first the later days
-  // of a person's week (whole days, never half of one), then whole cards from the bottom.
+  // The TV can't be scrolled, so the side column is trimmed to what fits: a person's photo at
+  // the bottom, then the later days of their week (whole days), then whole cards from the bottom.
   function fitTvSide() {
     var side = app.querySelector('.side');
     if (!side) return;
     var over = function () { return side.scrollHeight > side.clientHeight + 1; };
+    // A person's page ends with a photo; on the TV their week matters more, so it goes first.
+    while (over() && side.lastElementChild && !side.lastElementChild.classList.contains('panel')) side.lastElementChild.remove();
     var wk = side.querySelector('.pweek');
     while (wk && over()) {
       var labels = wk.querySelectorAll('.cwho');
