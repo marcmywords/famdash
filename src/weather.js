@@ -49,6 +49,23 @@ export async function getWeather(env) {
       d.nightRain = p.probabilityOfPrecipitation?.value ?? null;
     }
   }
+  // In the evening the forecast drops today's daytime period, which takes today's high with it.
+  // So today's daytime forecast is kept in storage while it's there (saved only when it
+  // changes, a handful of times a day) and put back once it has dropped out.
+  const today = todayIn(tz);
+  const t = days[today];
+  if (env.FAMDASH && t) {
+    const keep = ['high', 'text', 'detail', 'icon', 'rain', 'name'];
+    if (t.high != null) {
+      const snap = { date: today };
+      keep.forEach((k) => { snap[k] = t[k]; });
+      const old = await env.FAMDASH.get('wxday', 'json').catch(() => null);
+      if (JSON.stringify(old) !== JSON.stringify(snap)) await env.FAMDASH.put('wxday', JSON.stringify(snap), { expirationTtl: 3 * 86400 }).catch(() => {});
+    } else {
+      const old = await env.FAMDASH.get('wxday', 'json').catch(() => null);
+      if (old && old.date === today) keep.forEach((k) => { if (old[k] != null) t[k] = old[k]; });
+    }
+  }
   const hours = hourly.properties.periods || [];
   const h = hours[0];
   // Every third hour after this one (9 AM, noon, 3 PM...), for the frame's hourly list.
