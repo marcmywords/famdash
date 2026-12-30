@@ -1706,8 +1706,20 @@
     };
   }
 
+  // ?fx=<ms>: the last-chore streak burst on its own, frozen at that moment, for checking the
+  // animation frame by frame. Shows no family data.
+  function fxPreview(ms) {
+    app.className = '';
+    app.innerHTML = '<div style="padding:40px;max-width:420px"><div class="panel hero pc-green on celebrate"><div class="hero-top"><div class="hero-flame">' +
+      flameSvg(54, true) + sparks() + '</div><div class="hero-txt"><div class="hero-n"><b>1</b> day streak</div><div class="hero-msg">All done today. Nice work!</div></div></div></div></div>';
+    requestAnimationFrame(function () {
+      (document.getAnimations ? document.getAnimations() : []).forEach(function (a) { a.pause(); a.currentTime = ms; });
+    });
+  }
+
   /* ---------- start ---------- */
-  if (location.pathname === '/chores') choresPage();
+  if (params.get('fx') !== null) fxPreview(Number(params.get('fx')) || 0);
+  else if (location.pathname === '/chores') choresPage();
   else if (location.pathname === '/voice') voicePage();
   else if (location.pathname === '/settings') settingsPage();
   else {
