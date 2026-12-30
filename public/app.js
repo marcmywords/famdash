@@ -369,9 +369,13 @@
   // weather card past the bottom edge, the hourly strip goes first.
   function fitStillSide() {
     var side = app.querySelector('.side'), box = side && side.querySelector('.hrs');
-    if (!box || document.body.classList.contains('portrait')) return;
+    if (!side || document.body.classList.contains('portrait') || stillFull()) return;
     var last = side.lastElementChild;
-    if (side.scrollHeight > side.clientHeight + 1 || (last && last.getBoundingClientRect().bottom > window.innerHeight - 4)) box.remove();
+    if (box && (side.scrollHeight > side.clientHeight + 1 || (last && last.getBoundingClientRect().bottom > window.innerHeight - 4))) box.remove();
+    // A tall chores list can squeeze the photo above to a thin strip; then leave it out and
+    // let the calendar and chores take the whole frame.
+    var ph = app.querySelector('.wrap>.still-photo'), main = app.querySelector('.wrap>.main');
+    if (ph && main && ph.offsetHeight < 140) { ph.remove(); main.style.flex = '1 1 auto'; main.style.minHeight = '0'; }
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
   // the e-ink frames or the screensaver, which need the settled frame.
