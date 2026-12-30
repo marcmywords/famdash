@@ -751,7 +751,7 @@
       '<div class="hero-txt"><div class="hero-n"><b class="' + (cel ? 'tick' : '') + '">' + k.count + '</b> day streak' + shieldsHtml(k.shields, true) + '</div><div class="hero-msg">' + esc(msg) + '</div>' +
       (k.shields ? '<div class="hero-sub">' + k.shields + ' shield' + (k.shields === 1 ? '' : 's') + ': a missed day won\'t break your streak.</div>' : '') + '</div></div>' +
       weekRow(p.id, s.hist || {}, k.due === 0 ? 'none' : k.finished ? 'f' : 'open') +
-      (k.due ? '<div class="hero-sub">' + k.done + ' of ' + k.due + ' done today' + (k.best > k.count ? ' · best ' + k.best : '') + '</div>' : (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '')) +
+      (k.best > k.count ? '<div class="hero-sub">Best ' + k.best + '</div>' : '') +
       '</div>';
   }
 
