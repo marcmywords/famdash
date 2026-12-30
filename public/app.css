@@ -1162,23 +1162,27 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .hero.shieldup .emb{animation:embin .3s linear 1 both}
 @keyframes embin{
   0%{opacity:1;transform:scale(.2) rotate(-16deg);filter:brightness(0) invert(1);animation-timing-function:cubic-bezier(.1,.8,.3,1)}
-  20%{opacity:1;transform:scale(1.22,1.16) rotate(4deg);filter:brightness(0) invert(1)}
-  27%{filter:none;animation-timing-function:cubic-bezier(.4,0,.6,1)}
+  9%{filter:brightness(0) invert(1)}
+  13%{filter:none}
+  20%{opacity:1;transform:scale(1.22,1.16) rotate(4deg);animation-timing-function:cubic-bezier(.4,0,.6,1)}
   42%{transform:scale(.97) rotate(0);animation-timing-function:cubic-bezier(.5,0,.8,.6)}
   62%{opacity:1;transform:translateY(5%) scale(1.2,.82);filter:none}
   67%{opacity:1;transform:scale(1.5);filter:brightness(0) invert(1)}
   80%{opacity:0;transform:scale(1.9);filter:brightness(0) invert(1)}
   100%{opacity:0;transform:scale(1.9)}}
 /* the flame ducks at the impact, flashes ice white for a beat and springs back */
-.hero.shieldup .hero-flame .flame{transform-origin:50% 92%;animation:shflame 1s linear 1 both}
+.hero.shieldup .hero-flame .flame{transform-origin:50% 92%}
 @keyframes shflame{
   0%{transform:none;animation-timing-function:cubic-bezier(.4,0,.6,1)}
   14%{transform:scale(1.05,.95)}
-  20%{transform:scale(1.14,.86);--fl-o:#bfe0ff;--fl-i:#ffffff;animation-timing-function:cubic-bezier(.1,.8,.25,1)}
-  28%{transform:translateY(-3%) scale(.93,1.08);--fl-o:#8ec2ff;--fl-i:#e8f5ff;animation-timing-function:cubic-bezier(.45,0,.55,1)}
+  20%{transform:scale(1.14,.86);animation-timing-function:cubic-bezier(.1,.8,.25,1)}
+  28%{transform:translateY(-3%) scale(.93,1.08);animation-timing-function:cubic-bezier(.45,0,.55,1)}
   42%{transform:scale(1.04,.97);animation-timing-function:cubic-bezier(.45,0,.55,1)}
   56%{transform:scale(.99,1.02);animation-timing-function:ease-out}
   70%,100%{transform:none}}
+/* its colours change in steps: ice white for the impact frame, pale blue for the next, then its own */
+.hero.shieldup .hero-flame .flame{animation:shflame 1s linear 1 both,shflash .15s linear .2s 1}
+@keyframes shflash{0%,45%{--fl-o:#cfe7ff;--fl-i:#ffffff}47%,97%{--fl-o:#8ec2ff;--fl-i:#e8f5ff}}
 .hero.shieldup .flame.lit .fo{animation-delay:.9s}
 /* lock-on corners */
 .hero-flame .lk{position:absolute;width:11px;height:11px;z-index:3;pointer-events:none;opacity:0;border:0 solid #2f6fe4}
