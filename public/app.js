@@ -974,6 +974,17 @@
     d.bonusToday = d.people && d.people[1] ? [{ id: 'demo1', pid: d.people[1].id, title: 'Pull weeds', choreId: 'b3' }] : [];
     d.prizes = {}; d.prizes[t.slice(0, 7)] = 'Picks Friday movie night';
     d.trip = { name: 'Spring break', start: addDays(t, 6), end: addDays(t, 12), days: 6, phase: 'pack', packDays: 7 };
+    // Sample events in place of the real calendars, so screenshots of the page show nothing private.
+    var calFor = function (pid) { var c = d.calendars.filter(function (x) { return (x.people || []).indexOf(pid) >= 0; })[0]; return c && c.id; };
+    var fam = calFor('all') || (d.calendars[0] || {}).id;
+    var who = [fam].concat(ps.map(function (x) { return calFor(x.id) || fam; }));
+    var at = function (day, h, m) { return day + 'T' + (h < 10 ? '0' : '') + h + ':' + (m || '00') + ':00-08:00'; };
+    var plan = [[0, 0, 'Family dinner', 18, 19], [0, 1, 'Team planning', 9, 10], [0, 3, 'Basketball practice', 16, 17], [0, 4, 'Library visit', 15, 16],
+      [1, 2, 'Book club', 19, 21], [1, 3, 'Science fair prep', 15, 16], [2, 0, 'Pizza night', 18, 19], [2, 1, 'Client call', 13, 14],
+      [3, 4, 'Swim lesson', 16, 17], [3, 2, 'Yoga', 8, 9], [4, 0, 'Movie night', 19, 21], [5, 3, 'Game at Lincoln Park', 10, 12],
+      [5, 0, 'Farmers market', 9, 10], [6, 4, 'Birthday party', 13, 15]];
+    d.events = plan.map(function (x, i) { var day = addDays(t, x[0]); return { id: 'demo-ev' + i, title: x[2], start: at(day, x[3]), end: at(day, x[4]), startDate: day, endDate: day, calendarId: who[x[1]] }; });
+    d.events.push({ id: 'demo-evA', title: 'No school', allDay: true, startDate: addDays(t, 4), endDate: addDays(t, 4), calendarId: fam });
   }
 
   /* ---------- photo mode ---------- */
