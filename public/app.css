@@ -1217,3 +1217,28 @@ body.still .ffield,body.still .ffront,body.still .ffx{display:none}
 @media (prefers-reduced-motion:reduce){
   .ffield,.ffront,.ffcells,.ffglint,.hero.shieldup,.hero.shieldup .flame,.shield.new,.shield.new::after,.hero.shieldup .hero-msg{animation:none!important}
   .ffglint,.ffx,.hero-flame .emb,.hero-flame .lk,.hero-flame .shard,.hero.shieldup::after{display:none}}
+
+/* VQA: event text in the grid. An hour-long block is too short for the title and time on two
+   lines, so below ~46px they share one line, the title cut with an ellipsis, rather than both
+   being clipped mid-letter. */
+.cal .evb[style]{container-type:size}
+.evi{display:flex;flex-direction:column;gap:1px;min-width:0;min-height:0}
+.evb.short .evi{flex-direction:row;align-items:center;gap:6px}
+@container (max-height:46px){
+  .evi{flex-direction:row;align-items:baseline;gap:6px;white-space:nowrap}
+  .evi .et{display:block;flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .evi .etm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+.evb.multi{padding-right:46px}
+/* Agenda list: the person dot sits top-right as it does in the grid, not on a row of its own. */
+.aday .evb{position:relative;padding-right:34px}
+.aday .evb.multi{padding-right:54px}
+.aday .evb .dots{position:absolute;top:7px;right:8px;margin:0}
+/* Desktop side column scrolls without showing a scrollbar. */
+.side{scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+/* Frame portrait header: the trip's packing line repeats the day count, and with it the row ran
+   past the right edge and cut the weather off. */
+body.still.full.portrait .top .trip small{display:none}
+body.still.full .top .now{flex:none}
+body.still.full .top .trip{min-width:0}

@@ -267,8 +267,11 @@
       var style = mode === 'grid'
         ? ' style="top:' + ((it.s - minH * 60) / span * 100).toFixed(2) + '%;height:calc(' + ((it.e - it.s) / span * 100).toFixed(2) + '% - 3px);left:calc(' + (it.col / it.cols * 100).toFixed(2) + '% + 2px);width:calc(' + (100 / it.cols).toFixed(2) + '% - 4px)"'
         : '';
-      return '<button class="evb pc-' + esc(c) + ((it.e - it.s) < 50 && mode === 'grid' ? ' short' : '') + '" data-ev="' + esc(e.id) + '"' + style + '>' +
-        '<span class="et">' + esc(e.title) + '</span><span class="etm">' + esc(timeRange(e, tz)) + '</span><span class="dots">' + eventDots(e) + '</span></button>';
+      // In the grid the title and time sit in their own box, so a short event can lay them out
+      // on one line (a container query on the event's height) instead of clipping them.
+      var txt = '<span class="et">' + esc(e.title) + '</span><span class="etm">' + esc(timeRange(e, tz)) + '</span>';
+      return '<button class="evb pc-' + esc(c) + ((it.e - it.s) < 50 && mode === 'grid' ? ' short' : '') + (ps.length > 1 ? ' multi' : '') + '" data-ev="' + esc(e.id) + '"' + style + '>' +
+        (mode === 'grid' ? '<span class="evi">' + txt + '</span>' : txt) + '<span class="dots">' + eventDots(e) + '</span></button>';
     }
 
     var board;
@@ -342,7 +345,7 @@
       '</div>';
     playIntro();
     mountPhotoCard();
-    if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillWeek(); }
+    if (STILL) { mountStillPhoto(); fitStillLeft(); fitStillSide(); fitStillWeek(); }
     else { markStuck(); startFlameBurst(); startShieldBurst(); }
   }
   // Portrait frame: the hourly strip shows only when the left column still ends no lower than
@@ -361,6 +364,13 @@
     var box = left.querySelector('.hrs');
     if (box && left.offsetHeight > chores.offsetHeight + 1) box.remove();
     left.style.alignSelf = chores.style.alignSelf = '';
+  }
+  // Landscape frame: the side column can't scroll, so when a busy chores list pushes the
+  // weather card past the bottom edge, the hourly strip goes first.
+  function fitStillSide() {
+    var side = app.querySelector('.side'), box = side && side.querySelector('.hrs');
+    if (!box || document.body.classList.contains('portrait')) return;
+    if (side.scrollHeight > side.clientHeight + 1) box.remove();
   }
   // First paint of a page: things rise a little and fade in, once per load. Never on the TV,
   // the e-ink frames or the screensaver, which need the settled frame.
