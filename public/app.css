@@ -1137,26 +1137,18 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 @keyframes jolt{0%{transform:none}15%{transform:translate(-2px,1.5px)}32%{transform:translate(2px,-1px)}50%{transform:translate(-1.5px,-.5px)}70%{transform:translate(1px,.5px)}100%{transform:none}}
 .hero .heatdefs{position:absolute;width:0;height:0;overflow:hidden}
 @media (prefers-reduced-motion:reduce){.hero.celebrate,.hero.celebrate .shock,.hero.celebrate .smoke .sf{animation:none!important}}
-/* Shield force field and unlock (fieldHtml in app.js, frames drawn by famdash-flame/shield/gen.py).
-   Idle: a soft bubble behind the flame, its rim and highlight in front, a slow breath and a glint
-   running round the rim. Unlock, on the same beats as the fire: the emblem pops in and winds up
-   (0 to 0.2s) while lock-on corners close in; at 0.2s it bursts, the field is drawn snapping out
-   in 7 frames, a blue shockwave and the card jolt, shards fly off, a light sweeps the card and the
-   new shield icon pops in; the idle field takes over at 0.62s. */
+/* Shield unlock (fieldHtml in app.js, frames drawn by famdash-flame/shield/gen2.py). On the same
+   beats as the fire: the emblem pops in and winds up (0 to 0.2s) while lock-on corners close in; at
+   0.2s it bursts into a glowing hexagon with electric bolts shooting out all round, a hexagonal
+   shockwave, the card jolt, flying shards and a light sweeping the card, and the new shield icon pops
+   in; then the hexagon turns and collapses to a twinkle by 0.76s. Nothing stays over the flame. */
 .hero-flame.shielded .flame{position:relative;z-index:1}
-.hero-flame .ffield,.hero-flame .ffront,.hero-flame .ffx{position:absolute;left:-20px;top:-20px;width:94px;height:101px;pointer-events:none;overflow:visible}
-.hero-flame .ffield,.hero-flame .ffx{z-index:0}
-.hero-flame .ffront{z-index:2}
-.ffield,.ffront{transform-origin:47px 50.5px;animation:ffbreathe 3.6s ease-in-out infinite}
-.ffield .ffcells{animation:ffcells 3.6s ease-in-out infinite}
-.ffront .ffglint{transform-box:view-box;transform-origin:47px 50.5px;animation:ffspin 6s linear infinite}
-@keyframes ffbreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
-@keyframes ffcells{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes ffspin{from{transform:rotate(-150deg)}to{transform:rotate(210deg)}}
+.hero-flame .ffx,.hero-flame .hshock{position:absolute;left:-20px;top:-20px;width:94px;height:101px;pointer-events:none;overflow:visible;z-index:2}
 .ffx .ff{visibility:hidden}
 .hero.shieldup .ffx .ff{animation:sframe .07s linear var(--d) 1}
-.hero.shieldup .ffield,.hero.shieldup .ffront{animation:ffhide .62s steps(1,end) 1 both,ffbreathe 3.6s ease-in-out .62s infinite}
-@keyframes ffhide{0%{opacity:0}100%{opacity:1}}
+.hero-flame .hshock{opacity:0;transform-origin:47px 50.5px}
+.hero.shieldup .hshock{animation:hshock .36s cubic-bezier(.1,.7,.3,1) .2s 1 both}
+@keyframes hshock{0%{opacity:1;transform:scale(.5) rotate(0)}70%{opacity:.5}100%{opacity:0;transform:scale(1.45) rotate(-12deg)}}
 /* the emblem */
 .hero-flame .emb{position:absolute;left:7px;top:9px;width:40px;height:42px;z-index:3;pointer-events:none;opacity:0;transform-origin:50% 60%}
 .hero.shieldup .emb{animation:embin .3s linear 1 both}
@@ -1202,25 +1194,20 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
   clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:linear-gradient(#f2f8ff 48%,#5b8def 48%)}
 .hero-flame .shard.g{width:3px;height:3px;clip-path:none;background:#fff;box-shadow:0 0 3px 1px rgba(110,170,255,.9);border-radius:1px}
 /* blue shockwave, the card jolt and a light sweeping across the card */
-.hero.shieldup .shock{border-color:rgba(91,141,239,.8);box-shadow:0 0 6px rgba(91,141,239,.45),inset 0 0 6px rgba(91,141,239,.45);animation:shock .34s cubic-bezier(.1,.7,.3,1) .2s 1 both}
 .hero.shieldup{position:relative;animation:jolt .3s linear .2s 1 both}
 .hero.shieldup::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;opacity:0;
   background:linear-gradient(105deg,transparent 46%,rgba(150,200,255,.28) 46%,rgba(150,200,255,.28) 48.6%,transparent 48.6%,transparent 49.4%,rgba(150,200,255,.22) 49.4%,rgba(150,200,255,.22) 50.2%,transparent 50.2%) 100% 0/300% 100% no-repeat;
   animation:ffsweep .5s cubic-bezier(.3,.1,.3,1) .22s 1 both}
 @keyframes ffsweep{0%{opacity:1;background-position:100% 0}99%{opacity:1}100%{opacity:0;background-position:0 0}}
-/* the new shield icon: pops in with a ring */
+/* the new shield icon pops in */
 .shield.new{position:relative;animation:shpop .55s cubic-bezier(.2,1.6,.4,1) .3s both}
-.shield.new::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;margin:-50% 0 0 -50%;border-radius:50%;border:2px solid #5b8def;opacity:0;animation:shring .34s cubic-bezier(.1,.7,.3,1) .36s 1 both}
 @keyframes shpop{0%{transform:scale(0) rotate(-25deg)}60%{transform:scale(1.35) rotate(4deg)}100%{transform:none}}
-@keyframes shring{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.9);border-width:.5px}}
 .hero.shieldup .hero-msg{color:#2f6fe4;animation:rise .4s cubic-bezier(.2,.8,.3,1) .3s both}
-/* frames, TV and screensaver: the field stays still; e-ink: none */
-body.tv .ffield,body.tv .ffront,body.tv .ffcells,body.tv .ffglint,body.saver .ffield,body.saver .ffront,body.saver .ffcells,body.saver .ffglint{animation:none!important}
-body.tv .ffglint,body.saver .ffglint{display:none}
-body.still .ffield,body.still .ffront,body.still .ffx{display:none}
 @media (prefers-reduced-motion:reduce){
-  .ffield,.ffront,.ffcells,.ffglint,.hero.shieldup,.hero.shieldup .flame,.shield.new,.shield.new::after,.hero.shieldup .hero-msg{animation:none!important}
-  .ffglint,.ffx,.hero-flame .emb,.hero-flame .lk,.hero-flame .shard,.hero.shieldup::after{display:none}}
+  .hero.shieldup,.hero.shieldup .flame,.shield.new,.hero.shieldup .hero-msg{animation:none!important}
+  .ffx,.hshock,.hero-flame .emb,.hero-flame .lk,.hero-flame .shard,.hero.shieldup::after{display:none}}
+.pickp.full{opacity:.5}
+.pickp small{display:block;font-size:12px;font-weight:700;opacity:.8}
 
 /* VQA: event text in the grid. An hour-long block is too short for the title and time on two
    lines, so below ~46px they share one line, the title cut with an ellipsis, rather than both
