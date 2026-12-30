@@ -1212,7 +1212,7 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .shield.new{position:relative;animation:shpop .55s cubic-bezier(.2,1.6,.4,1) .3s both}
 .shield.new::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;margin:-50% 0 0 -50%;border-radius:50%;border:2px solid #5b8def;opacity:0;animation:shring .45s cubic-bezier(.1,.7,.3,1) .36s 1 both}
 @keyframes shpop{0%{transform:scale(0) rotate(-25deg)}60%{transform:scale(1.35) rotate(4deg)}100%{transform:none}}
-@keyframes shring{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(2.3);border-width:.5px}}
+@keyframes shring{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.9);border-width:.5px}}
 .hero.shieldup .hero-msg{color:#2f6fe4;animation:rise .4s cubic-bezier(.2,.8,.3,1) .3s both}
 /* frames, TV and screensaver: the field stays still; e-ink: none */
 body.tv .ffield,body.tv .ffront,body.tv .ffcells,body.tv .ffglint,body.saver .ffield,body.saver .ffront,body.saver .ffcells,body.saver .ffglint{animation:none!important}
