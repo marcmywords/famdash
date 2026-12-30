@@ -670,8 +670,8 @@
       // aim all round, but fewer straight down
       var a = rnd() * Math.PI * 2;
       if (Math.sin(a) > 0.55) a = -a;
-      var v = (fleck ? 230 : 170) + rnd() * (fleck ? 140 : 110);
-      out.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, k: 6.5 + rnd() * 3.5, lift: 330 + rnd() * 330,
+      var v = (fleck ? 270 : 210) + rnd() * (fleck ? 170 : 130);
+      out.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, k: 6 + rnd() * 3, lift: 240 + rnd() * 300,
         dl: 0.2 + rnd() * 0.07, life: (fleck ? 0.75 : 1.05) + rnd() * 0.5,
         wa: 1.2 + rnd() * 2.6, ww: 7 + rnd() * 8, wp: rnd() * 6.28 });
     }
@@ -689,7 +689,7 @@
       x += p.wa * Math.sin(p.ww * u + p.wp) * Math.min(1, u / 0.25);
       var sp = Math.sqrt(vx * vx + vy * vy), ang = Math.atan2(vy, vx) * 180 / Math.PI;
       var q = u / p.life, op = u < 0.04 ? u / 0.04 : q > 0.55 ? Math.max(0, 1 - (q - 0.55) / 0.45) : 1;
-      var sc = 1.25 - 0.85 * q, st = 1 + Math.min(2.2, sp / 110);
+      var sc = 1.25 - 0.85 * q, st = 1 + Math.min(1.6, sp / 140);
       el.style.opacity = op.toFixed(3);
       el.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + ang.toFixed(0) + 'deg) scale(' + (st * sc).toFixed(2) + ',' + sc.toFixed(2) + ')';
     }
