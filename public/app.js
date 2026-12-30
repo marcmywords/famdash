@@ -1251,6 +1251,11 @@
     window.addEventListener(ev, function () { photo.lastInput = Date.now(); }, { passive: true });
   });
   // Coming back to a page left in the background counts as use, so it doesn't open on the screensaver.
+  // A soft shadow under the person bar once it is stuck at the top of a scrolled page.
+  window.addEventListener('scroll', function () {
+    var bar = app.querySelector('.whobar');
+    if (bar) bar.classList.toggle('stuck', window.scrollY > 40);
+  }, { passive: true });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) photo.lastInput = Date.now(); });
   // Phones never drift into the screensaver: it's for wall screens and computers left open.
   var PHONE = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;

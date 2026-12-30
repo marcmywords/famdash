@@ -964,3 +964,20 @@ body.still.solo .side>.panel:not(.hero):not(.bonus) .cgroup{grid-template-column
 .sweek{overflow:hidden}
 .sweek .swday{margin-bottom:8px}
 .sweek .swday span{padding:2px 0;font-size:14px}
+/* Phones and portrait tablets: the person bar stays at the top while the page scrolls, on a
+   frosted strip that runs edge to edge, so the calendar and chores slide under it. On a
+   tablet the avatars sit together from the left instead of spreading across the width. */
+@media (max-width:900px){
+  body:not(.still):not(.tv) .whobar{position:sticky;top:0;z-index:8;margin:0 -22px;padding:10px 22px;
+    background:rgba(246,243,239,.92)}
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    body:not(.still):not(.tv) .whobar{background:rgba(246,243,239,.62);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+  }
+  body.standalone:not(.still):not(.tv) .whobar{top:env(safe-area-inset-top)}
+  body:not(.still):not(.tv) .whobar.stuck{box-shadow:0 8px 18px -12px rgba(45,42,50,.28)}
+}
+@media (min-width:600px) and (max-width:900px){
+  body:not(.still):not(.tv) .whobar{justify-content:flex-start;gap:14px}
+  .whobar .who-circle,.whobar .who-card{width:52px;height:52px}
+  .whobar .who-card .av{width:44px;height:44px;font-size:18px}
+}
