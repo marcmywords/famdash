@@ -1026,7 +1026,13 @@
       b.onclick = function () {
         var pid = b.getAttribute('data-bwho');
         sheet.hidden = true;
-        if (DEMO) return;
+        if (DEMO) { // demo: play the unlock on the page only
+          var ds = state.data.streaks[pid] = state.data.streaks[pid] || { base: 0, best: 0, shields: 0 };
+          ds.shields = Math.min(state.data.maxShields || 3, (ds.shields || 0) + 1);
+          state.celebrate = { pid: pid, shield: true }; setTimeout(function () { state.celebrate = null; }, 2200);
+          renderDashboard();
+          return;
+        }
         api('/api/bonus', { method: 'POST', body: { choreId: id, pid: pid } })
           .then(function () { state.celebrate = { pid: pid, shield: true }; setTimeout(function () { state.celebrate = null; }, 2200); return load(); })
           .catch(function (err) { alert(err.message); });
